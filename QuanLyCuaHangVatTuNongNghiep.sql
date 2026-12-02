@@ -12,7 +12,7 @@ MySQL - 9.5.0 : Database - quanlycuahangvattunongnghiep
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `quanlycuahangvattunongnghiep`;
 
@@ -21,8 +21,8 @@ USE `quanlycuahangvattunongnghiep`;
 DROP TABLE IF EXISTS `cthoadon`;
 
 CREATE TABLE `cthoadon` (
-  `MaHD` varchar(6) NOT NULL,
-  `MaSP` varchar(6) NOT NULL,
+  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
   `SlBan` int NOT NULL,
   `GiaBan` decimal(18,2) NOT NULL,
   `Giamgia` decimal(5,2) NOT NULL DEFAULT '0.00',
@@ -33,11 +33,15 @@ CREATE TABLE `cthoadon` (
   CONSTRAINT `FK_cthoadon_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`),
   CONSTRAINT `CK_cthoadon_giamgia` CHECK (((`Giamgia` >= 0) and (`Giamgia` <= 100))),
   CONSTRAINT `CK_cthoadon_slban` CHECK ((`SlBan` > 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `cthoadon` */
 
 insert  into `cthoadon`(`MaHD`,`MaSP`,`SlBan`,`GiaBan`,`Giamgia`,`ThanhTien`) values 
+('8457C9','SP023',1,72000.00,0.00,72000.00),
+('CF269B','SP029',1,43000.00,0.00,43000.00),
+('F772DD','SP029',1,43000.00,0.00,43000.00),
+('FBD61C','SP015',1,105000.00,0.00,105000.00),
 ('HD001','SP001',2,42000.00,0.00,84000.00),
 ('HD002','SP002',1,45000.00,0.00,45000.00),
 ('HD003','SP003',3,72000.00,0.00,216000.00);
@@ -47,8 +51,8 @@ insert  into `cthoadon`(`MaHD`,`MaSP`,`SlBan`,`GiaBan`,`Giamgia`,`ThanhTien`) va
 DROP TABLE IF EXISTS `ctpnhap`;
 
 CREATE TABLE `ctpnhap` (
-  `MaPN` varchar(8) NOT NULL,
-  `MaSP` varchar(6) NOT NULL,
+  `MaPN` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
   `SlNhap` int NOT NULL,
   `Gianhap` decimal(18,2) NOT NULL,
   `TongGT` decimal(18,2) NOT NULL,
@@ -57,7 +61,7 @@ CREATE TABLE `ctpnhap` (
   CONSTRAINT `FK_ctpnhap_pnhap` FOREIGN KEY (`MaPN`) REFERENCES `pnhap` (`MaPN`) ON DELETE CASCADE,
   CONSTRAINT `FK_ctpnhap_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`),
   CONSTRAINT `CK_ctpnhap_slnhap` CHECK ((`SlNhap` > 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `ctpnhap` */
 
@@ -72,13 +76,13 @@ DROP TABLE IF EXISTS `doanhthu`;
 
 CREATE TABLE `doanhthu` (
   `Thang` date NOT NULL,
-  `MaSP` varchar(6) NOT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
   `Doanhthu` decimal(18,2) NOT NULL DEFAULT '0.00',
   `Loinhuan` decimal(18,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`Thang`,`MaSP`),
   KEY `IX_doanhthu_masp` (`MaSP`),
   CONSTRAINT `FK_doanhthu_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `doanhthu` */
 
@@ -92,14 +96,14 @@ insert  into `doanhthu`(`Thang`,`MaSP`,`Doanhthu`,`Loinhuan`) values
 DROP TABLE IF EXISTS `hinhanhsanpham`;
 
 CREATE TABLE `hinhanhsanpham` (
-  `MaAnh` varchar(10) NOT NULL,
-  `MaSP` varchar(6) NOT NULL,
-  `DuongDan` varchar(500) NOT NULL,
-  `MoTa` varchar(255) DEFAULT NULL,
+  `MaAnh` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DuongDan` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MoTa` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`MaAnh`),
   KEY `IX_hinhanh_masp` (`MaSP`),
   CONSTRAINT `FK_hinhanh_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `hinhanhsanpham` */
 
@@ -139,35 +143,48 @@ insert  into `hinhanhsanpham`(`MaAnh`,`MaSP`,`DuongDan`,`MoTa`) values
 DROP TABLE IF EXISTS `hoadon`;
 
 CREATE TABLE `hoadon` (
-  `MaHD` varchar(6) NOT NULL,
+  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `Ngaylap` date NOT NULL,
-  `MaKH` varchar(6) DEFAULT NULL,
-  `MaNv` varchar(6) DEFAULT NULL,
+  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `TenNguoiNhan` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `SDTNhan` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `DiaChiGiao` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `TongTien` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `PhuongThucThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cod',
+  `TrangThai` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_xac_nhan',
+  `TrangThaiThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_thanh_toan',
+  `NgayThanhToan` datetime DEFAULT NULL,
+  `NgayHoanTien` datetime DEFAULT NULL,
   PRIMARY KEY (`MaHD`),
   KEY `IX_hoadon_makh` (`MaKH`),
   KEY `IX_hoadon_manv` (`MaNv`),
   CONSTRAINT `FK_hoadon_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`),
   CONSTRAINT `FK_hoadon_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `hoadon` */
 
-insert  into `hoadon`(`MaHD`,`Ngaylap`,`MaKH`,`MaNv`) values 
-('HD001','2026-10-01','KH001','NV001'),
-('HD002','2026-10-02','KH002','NV002'),
-('HD003','2026-10-03','KH003','NV001');
+insert  into `hoadon`(`MaHD`,`Ngaylap`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
+('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('HD001','2026-10-01','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD002','2026-10-02','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD003','2026-10-03','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
 
 /*Table structure for table `khachhang` */
 
 DROP TABLE IF EXISTS `khachhang`;
 
 CREATE TABLE `khachhang` (
-  `MaKH` varchar(6) NOT NULL,
-  `TenKH` varchar(100) NOT NULL,
-  `DiaChi` varchar(255) DEFAULT NULL,
-  `SDT` varchar(15) DEFAULT NULL,
+  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `TenKH` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DiaChi` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`MaKH`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `khachhang` */
 
@@ -183,17 +200,54 @@ insert  into `khachhang`(`MaKH`,`TenKH`,`DiaChi`,`SDT`) values
 ('KH009','Nguyễn Đức Anh','Thanh Khê, Đà Nẵng','0812546920'),
 ('KH010','Đinh Văn Thành','Lâm Hà, Lâm Đồng','0936598216');
 
+/*Table structure for table `lichsu_tuongtac` */
+
+DROP TABLE IF EXISTS `lichsu_tuongtac`;
+
+CREATE TABLE `lichsu_tuongtac` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaKhach` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `LoaiTuongTac` enum('xem','tim_kiem','them_gio','mua') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `SoLan` int NOT NULL DEFAULT '1',
+  `ThoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`),
+  KEY `idx_lstuongtac_makh` (`MaKH`),
+  KEY `idx_lstuongtac_makhach` (`MaKhach`),
+  KEY `idx_lstuongtac_masp` (`MaSP`),
+  KEY `idx_lstuongtac_loai` (`LoaiTuongTac`),
+  KEY `idx_lstuongtac_thoigian` (`ThoiGian`),
+  CONSTRAINT `fk_lstuongtac_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_lstuongtac_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/*Data for the table `lichsu_tuongtac` */
+
+insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLan`,`ThoiGian`) values 
+(1,'KH001',NULL,'SP029','xem',1,'2026-12-02 13:59:14'),
+(2,'KH001',NULL,'SP029','xem',1,'2026-12-02 14:01:46'),
+(3,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:06:33'),
+(4,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:06:36'),
+(5,'KH001',NULL,'SP029','xem',1,'2026-12-02 14:08:36'),
+(6,'KH001',NULL,'SP020','xem',1,'2026-12-02 14:11:02'),
+(7,'KH001',NULL,'SP022','xem',1,'2026-12-02 14:11:04'),
+(8,'KH001',NULL,'SP002','xem',1,'2026-12-02 14:11:05'),
+(9,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:11:09'),
+(10,'KH001',NULL,'SP027','xem',1,'2026-12-02 14:11:12'),
+(11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23');
+
 /*Table structure for table `ncc` */
 
 DROP TABLE IF EXISTS `ncc`;
 
 CREATE TABLE `ncc` (
-  `MaNCC` varchar(6) NOT NULL,
-  `TenNCC` varchar(255) NOT NULL,
-  `Diachi` varchar(255) DEFAULT NULL,
-  `SDT` varchar(15) DEFAULT NULL,
+  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `TenNCC` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Diachi` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`MaNCC`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `ncc` */
 
@@ -233,13 +287,13 @@ insert  into `ncc`(`MaNCC`,`TenNCC`,`Diachi`,`SDT`) values
 DROP TABLE IF EXISTS `nhanvien`;
 
 CREATE TABLE `nhanvien` (
-  `MaNv` varchar(6) NOT NULL,
-  `HoTen` varchar(100) NOT NULL,
+  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `HoTen` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `GioLam` int DEFAULT NULL,
-  `SDT` varchar(15) DEFAULT NULL,
+  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Luong` decimal(18,2) DEFAULT NULL,
   PRIMARY KEY (`MaNv`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `nhanvien` */
 
@@ -249,18 +303,39 @@ insert  into `nhanvien`(`MaNv`,`HoTen`,`GioLam`,`SDT`,`Luong`) values
 ('NV003','Nguyễn Văn Chính',160,'0977856492',8300000.00),
 ('NV004','Vũ Đình Quý',160,'0977856492',8000000.00);
 
+/*Table structure for table `nhatky_hoatdong` */
+
+DROP TABLE IF EXISTS `nhatky_hoatdong`;
+
+CREATE TABLE `nhatky_hoatdong` (
+  `MaLog` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `MaTK` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `HanhDong` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DoiTuong` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaDoiTuong` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ChiTiet` text COLLATE utf8mb4_unicode_ci,
+  `DiaChiIp` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ThoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`MaLog`),
+  KEY `IX_nhatky_thoigian` (`ThoiGian`),
+  KEY `IX_nhatky_matk` (`MaTK`),
+  CONSTRAINT `FK_nhatky_taikhoan` FOREIGN KEY (`MaTK`) REFERENCES `taikhoan` (`MaTK`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/*Data for the table `nhatky_hoatdong` */
+
 /*Table structure for table `pnhap` */
 
 DROP TABLE IF EXISTS `pnhap`;
 
 CREATE TABLE `pnhap` (
-  `MaPN` varchar(8) NOT NULL,
-  `MaNCC` varchar(6) DEFAULT NULL,
+  `MaPN` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Ngaynhap` date NOT NULL,
   PRIMARY KEY (`MaPN`),
   KEY `IX_pnhap_mancc` (`MaNCC`),
   CONSTRAINT `FK_pnhap_ncc` FOREIGN KEY (`MaNCC`) REFERENCES `ncc` (`MaNCC`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `pnhap` */
 
@@ -274,79 +349,115 @@ insert  into `pnhap`(`MaPN`,`MaNCC`,`Ngaynhap`) values
 DROP TABLE IF EXISTS `sanpham`;
 
 CREATE TABLE `sanpham` (
-  `MaSP` varchar(6) NOT NULL,
-  `TenSP` varchar(255) NOT NULL,
-  `MaNCC` varchar(6) DEFAULT NULL,
-  `DviTinh` varchar(50) DEFAULT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `TenSP` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `DviTinh` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Giaban` decimal(18,2) NOT NULL DEFAULT '0.00',
   `Soluong` int NOT NULL DEFAULT '0',
+  `DaAn` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = đã ẩn khỏi cửa hàng (xóa mềm)',
   PRIMARY KEY (`MaSP`),
   KEY `IX_sanpham_mancc` (`MaNCC`),
   CONSTRAINT `FK_sanpham_ncc` FOREIGN KEY (`MaNCC`) REFERENCES `ncc` (`MaNCC`),
   CONSTRAINT `CK_sanpham_giaban` CHECK ((`Giaban` >= 0)),
   CONSTRAINT `CK_sanpham_soluong` CHECK ((`Soluong` >= 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `sanpham` */
 
-insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`) values 
-('SP001','Đất hữu cơ đa dụng POTTING SOIL LAVAMIX','NCC01','Bao',42000.00,148),
-('SP002','Đá perlite trân châu Lavamix','NCC01','Bao',45000.00,199),
-('SP003','Đất trồng cây đa dụng SFARM','NCC02','Bao',72000.00,97),
-('SP004','Đất trồng cây Tribat giàu dinh dưỡng','NCC03','Bao',38000.00,80),
-('SP005','Soil Mix - Giá thể','NCC04','Túi',164000.00,120),
-('SP006','Viên nén xơ dừa ươm hạt','NCC05','Viên',1200.00,20000),
-('SP007','Nấm 3 màu BIO-HK. INS (Chai 1 Lít)','NCC06','Chai',122000.00,198),
-('SP008','Phân hữu cơ Đầu Trâu MK N.3 BIO-HUMIC','NCC07','Túi',45000.00,200),
-('SP009','Phân bón lá vi lượng','NCC08','Lọ',33000.00,200),
-('SP010','Phân bón Hỗn Hợp KALI Hữu Cơ','NCC09','Chai',96000.00,200),
-('SP011','Phân Bón Hữu Cơ ANKI BALANCED','NCC10','Chai',99000.00,200),
-('SP012','Hạt giống Cải Xoăn (Cải Kale) RADO 686','NCC11','Gói',15000.00,520),
-('SP013','Hạt giống mồng tơi lá to PN 591','NCC12','Gói',12000.00,780),
-('SP014','Hạt giống Hoa Mai Địa Thảo Kép Rũ Nhiều Màu FVN','NCC13','Gói',25000.00,460),
-('SP015','ATONIK 1.8SL tăng sinh trưởng, kích chồi và rễ','NCC15','Lọ',105000.00,180),
-('SP016','N3M kích rễ','NCC16','Lọ',35000.00,160),
-('SP017','Phân bón lá VITAMIN B1 GROWMORE – Kích rễ','NCC17','Chai',22000.00,280),
-('SP018','Comcat Lúa Vàng 150WP','NCC18','Gói',20000.00,185),
-('SP019','Chất điều hòa sinh trưởng DEKAMON 22.43SL','NCC19','Chai',79000.00,380),
-('SP020','Chậu Aquaponics 70L','NCC20','Cái',209000.00,360),
-('SP021','Viên đất nung sỏi nhẹ VINATAP 10-15mm','NCC21','Bao',50000.00,860),
-('SP022','Chậu Aquaponics 70L','NCC22','Cái',185000.00,400),
-('SP023','Bình tưới cây DUDACO chuyên dụng - 2 Lít','NCC23','Cái',72000.00,580),
-('SP024','Keo liền sẹo liền da LS50','NCC24','Lọ',32000.00,1020),
-('SP025','Thuốc trừ sâu FMC BENEVIA 100OD 50ml','NCC25','Lọ',145000.00,500),
-('SP026','Thuốc trị thối nhũn PONER - 40TB','NCC26','Gói',11000.00,1600),
-('SP027','NeemNim Ấn Độ (100ml)','NCC27','Chai',69000.00,390),
-('SP028','Thuốc trừ sâu RADIANT 60SC (15ml)','NCC28','Gói',44000.00,950),
-('SP029','Antracol 70WP','NCC29','Gói',43000.00,879);
+insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn`) values 
+('SP001','Đất hữu cơ đa dụng POTTING SOIL LAVAMIX','NCC01','Bao',42000.00,148,0),
+('SP002','Đá perlite trân châu Lavamix','NCC01','Bao',45000.00,199,0),
+('SP003','Đất trồng cây đa dụng SFARM','NCC02','Bao',72000.00,97,0),
+('SP004','Đất trồng cây Tribat giàu dinh dưỡng','NCC03','Bao',38000.00,80,0),
+('SP005','Soil Mix - Giá thể','NCC04','Túi',164000.00,120,0),
+('SP006','Viên nén xơ dừa ươm hạt','NCC05','Viên',1200.00,20000,0),
+('SP007','Nấm 3 màu BIO-HK. INS (Chai 1 Lít)','NCC06','Chai',122000.00,198,0),
+('SP008','Phân hữu cơ Đầu Trâu MK N.3 BIO-HUMIC','NCC07','Túi',45000.00,200,0),
+('SP009','Phân bón lá vi lượng','NCC08','Lọ',33000.00,200,0),
+('SP010','Phân bón Hỗn Hợp KALI Hữu Cơ','NCC09','Chai',96000.00,200,0),
+('SP011','Phân Bón Hữu Cơ ANKI BALANCED','NCC10','Chai',99000.00,200,0),
+('SP012','Hạt giống Cải Xoăn (Cải Kale) RADO 686','NCC11','Gói',15000.00,520,0),
+('SP013','Hạt giống mồng tơi lá to PN 591','NCC12','Gói',12000.00,780,0),
+('SP014','Hạt giống Hoa Mai Địa Thảo Kép Rũ Nhiều Màu FVN','NCC13','Gói',25000.00,460,0),
+('SP015','ATONIK 1.8SL tăng sinh trưởng, kích chồi và rễ','NCC15','Lọ',105000.00,179,0),
+('SP016','N3M kích rễ','NCC16','Lọ',35000.00,160,0),
+('SP017','Phân bón lá VITAMIN B1 GROWMORE – Kích rễ','NCC17','Chai',22000.00,280,0),
+('SP018','Comcat Lúa Vàng 150WP','NCC18','Gói',20000.00,185,0),
+('SP019','Chất điều hòa sinh trưởng DEKAMON 22.43SL','NCC19','Chai',79000.00,380,0),
+('SP020','Chậu Aquaponics 70L','NCC20','Cái',209000.00,360,0),
+('SP021','Viên đất nung sỏi nhẹ VINATAP 10-15mm','NCC21','Bao',50000.00,860,0),
+('SP022','Chậu Aquaponics 70L','NCC22','Cái',185000.00,400,0),
+('SP023','Bình tưới cây DUDACO chuyên dụng - 2 Lít','NCC23','Cái',72000.00,579,0),
+('SP024','Keo liền sẹo liền da LS50','NCC24','Lọ',32000.00,1020,0),
+('SP025','Thuốc trừ sâu FMC BENEVIA 100OD 50ml','NCC25','Lọ',145000.00,500,0),
+('SP026','Thuốc trị thối nhũn PONER - 40TB','NCC26','Gói',11000.00,1600,0),
+('SP027','NeemNim Ấn Độ (100ml)','NCC27','Chai',69000.00,390,0),
+('SP028','Thuốc trừ sâu RADIANT 60SC (15ml)','NCC28','Gói',44000.00,950,0),
+('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0);
 
 /*Table structure for table `taikhoan` */
 
 DROP TABLE IF EXISTS `taikhoan`;
 
 CREATE TABLE `taikhoan` (
-  `MaTK` varchar(10) NOT NULL,
-  `TenTK` varchar(50) NOT NULL,
-  `MatKhau` varchar(255) NOT NULL,
-  `VaiTro` varchar(20) NOT NULL,
-  `MaKH` varchar(10) DEFAULT NULL,
-  `MaNv` varchar(6) DEFAULT NULL,
-  `Email` varchar(255) DEFAULT NULL,
+  `MaTK` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `TenTK` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MatKhau` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `VaiTro` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaKH` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `EmailDaXacMinh` tinyint(1) NOT NULL DEFAULT '0',
+  `TrangThai` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 = hoạt động, 0 = bị khóa',
   PRIMARY KEY (`MaTK`),
   UNIQUE KEY `UQ_taikhoan_tentk` (`TenTK`),
   KEY `FK_taikhoan_khachhang` (`MaKH`),
   KEY `FK_taikhoan_nhanvien` (`MaNv`),
   CONSTRAINT `FK_taikhoan_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`),
-  CONSTRAINT `FK_taikhoan_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  CONSTRAINT `FK_taikhoan_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`),
+  CONSTRAINT `CK_taikhoan_vaitro` CHECK ((`VaiTro` in (_utf8mb3'khach_hang',_utf8mb3'nhan_vien',_utf8mb3'admin')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `taikhoan` */
 
-insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`) values 
-('TK001','admin','123456','admin',NULL,NULL,NULL,0),
-('TK002','nhanvien','123456','Nvien',NULL,'NV001',NULL,0),
-('TK003','Khach1','123456','NguoiDung','KH001',NULL,NULL,0);
+insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`,`TrangThai`) values 
+('TK001','admin','123456','admin',NULL,NULL,NULL,0,1),
+('TK002','nhanvien','123456','nhan_vien',NULL,'NV001',NULL,0,1),
+('TK003','Khach1','123456','khach_hang','KH001',NULL,NULL,0,1);
+
+/*Table structure for table `thanhtoan` */
+
+DROP TABLE IF EXISTS `thanhtoan`;
+
+CREATE TABLE `thanhtoan` (
+  `MaGiaoDich` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaGiaoDichVNPay` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `SoTien` decimal(18,2) NOT NULL,
+  `PhuongThuc` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'vnpay',
+  `TrangThai` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_thanh_toan',
+  `MaNganHang` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaGiaoDichNganHang` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaPhanHoi` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `LoaiGiaoDich` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ThoiGianThanhToan` datetime DEFAULT NULL,
+  `NgayTao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `NgayCapNhat` datetime DEFAULT NULL,
+  PRIMARY KEY (`MaGiaoDich`),
+  UNIQUE KEY `UQ_thanhtoan_vnpay` (`MaGiaoDichVNPay`),
+  KEY `IX_thanhtoan_mahd` (`MaHD`),
+  KEY `IX_thanhtoan_trangthai` (`TrangThai`),
+  CONSTRAINT `FK_thanhtoan_hoadon` FOREIGN KEY (`MaHD`) REFERENCES `hoadon` (`MaHD`),
+  CONSTRAINT `CK_thanhtoan_sotien` CHECK ((`SoTien` > 0))
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/*Data for the table `thanhtoan` */
+
+insert  into `thanhtoan`(`MaGiaoDich`,`MaHD`,`MaGiaoDichVNPay`,`SoTien`,`PhuongThuc`,`TrangThai`,`MaNganHang`,`MaGiaoDichNganHang`,`MaPhanHoi`,`LoaiGiaoDich`,`ThoiGianThanhToan`,`NgayTao`,`NgayCapNhat`) values 
+(1,'CF269B','E8DE1BCD9BBC6DD218DC',43000.00,'vnpay','that_bai',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:20:57','2026-12-01 16:33:32'),
+(2,'FBD61C','E62EFE43190713D8196C',105000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:31:28','2026-12-01 16:31:28'),
+(3,'CF269B','7155638975649D8DC086',43000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:33:32','2026-12-01 16:33:32');
 
 /*Table structure for table `tonkho` */
 
@@ -354,7 +465,7 @@ DROP TABLE IF EXISTS `tonkho`;
 
 CREATE TABLE `tonkho` (
   `Namthang` date NOT NULL,
-  `MaSP` varchar(6) NOT NULL,
+  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
   `SlBandau` int NOT NULL DEFAULT '0',
   `SlNhap` int NOT NULL DEFAULT '0',
   `SlBan` int NOT NULL DEFAULT '0',
@@ -362,7 +473,7 @@ CREATE TABLE `tonkho` (
   PRIMARY KEY (`Namthang`,`MaSP`),
   KEY `IX_tonkho_masp` (`MaSP`),
   CONSTRAINT `FK_tonkho_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `tonkho` */
 
@@ -376,12 +487,12 @@ insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) 
 DROP TABLE IF EXISTS `xacnhan_email`;
 
 CREATE TABLE `xacnhan_email` (
-  `Email` varchar(255) NOT NULL,
-  `token_hash` char(64) NOT NULL,
+  `Email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
   `tao_luc` datetime NOT NULL,
   `het_han_luc` datetime NOT NULL,
   PRIMARY KEY (`Email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `xacnhan_email` */
 
