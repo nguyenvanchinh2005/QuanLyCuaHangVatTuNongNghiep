@@ -1302,7 +1302,7 @@ function veCamNang() {
 function nhanTrangThaiDonHang(maTrangThai) {
   const nhan = {
     cho_xac_nhan: "Chờ xác nhận",
-    dang_xu_ly: "Đang xử lý",
+    dang_xu_ly: "Đã xác nhận",
     dang_giao: "Đang giao",
     hoan_thanh: "Hoàn thành",
     da_huy: "Đã hủy",
@@ -1799,7 +1799,18 @@ function veBangDonHang(danhSach, quyen = {}) {
         : trangThai === "hoan_thanh"
           ? "border-emerald-800 bg-emerald-950/70 text-emerald-300"
           : "border-amber-800 bg-amber-950/60 text-amber-300";
-      const cacTrangThaiTiepTheo = chuyenTrangThai[trangThai] || [];
+      // Đơn trả trước chưa thanh toán không được đẩy sang xử lý/giao: việc xác nhận
+      // tự động xảy ra khi thanh toán được kiểm tra (khớp với kiểm tra ở máy chủ).
+      const chuaThanhToanTruoc =
+        ["vnpay", "bank_transfer"].includes(don.phuongThuc) &&
+        don.trangThaiThanhToan === "cho_thanh_toan";
+      const cacTrangThaiTiepTheo = (chuyenTrangThai[trangThai] || []).filter(
+        (tt) =>
+          !(
+            chuaThanhToanTruoc &&
+            ["dang_xu_ly", "dang_giao", "hoan_thanh"].includes(tt)
+          ),
+      );
       const thaoTacTrangThai = coCapNhat
         ? cacTrangThaiTiepTheo.length
           ? `<div class="flex items-center gap-2"><select class="max-w-40 rounded-md border border-[#30453b] bg-[#0f1915] px-2 py-2 text-[12px] text-gray-200" data-chon-trang-thai="${thoatHTML(don.MaHD)}" aria-label="Trạng thái mới cho đơn ${thoatHTML(don.MaHD)}">${cacTrangThaiTiepTheo.map((ma) => `<option value="${ma}">${nhanTrangThaiDonHang(ma)}</option>`).join("")}</select><button class="rounded-md bg-emerald-800 px-3 py-2 text-[12px] font-semibold text-white hover:bg-emerald-700" data-cap-nhat-trang-thai="${thoatHTML(don.MaHD)}">Lưu</button></div>`

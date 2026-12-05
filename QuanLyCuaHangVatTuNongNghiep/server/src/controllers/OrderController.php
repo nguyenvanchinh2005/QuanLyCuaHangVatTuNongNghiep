@@ -142,6 +142,7 @@ final class OrderController
 
         $this->nhatKy?->ghi('don_hang.tao', 'hoadon', (string) ($donDaTao['MaHD'] ?? ''), [
             'phuongThuc' => $donHang['phuongThucThanhToan'],
+            'trangThai' => $donDaTao['trangThai'] ?? null,
         ]);
 
         JsonResponse::gui([
@@ -194,7 +195,9 @@ final class OrderController
             $this->nhatKy?->ghi('don_hang.cap_nhat', 'hoadon', $maHD, ['trangThai' => $trangThai]);
         }
         if ($thanhToan === 'da_thanh_toan') {
-            $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD);
+            $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD, [
+                'trangThaiDon' => $donHang['trangThai'] ?? null,
+            ]);
         } elseif ($thanhToan === 'da_hoan_tien') {
             $this->nhatKy?->ghi('thanh_toan.hoan_tien', 'hoadon', $maHD);
         }
