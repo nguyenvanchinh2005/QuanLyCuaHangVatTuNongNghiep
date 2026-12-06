@@ -16,6 +16,32 @@ CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 
 
 USE `quanlycuahangvattunongnghiep`;
 
+/*Table structure for table `benh_sanpham` */
+
+DROP TABLE IF EXISTS `benh_sanpham`;
+
+CREATE TABLE `benh_sanpham` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `MaBenh` varchar(50) NOT NULL,
+  `TenBenh` varchar(150) NOT NULL,
+  `MaSP` varchar(6) NOT NULL,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_benh_sanpham` (`MaBenh`,`MaSP`),
+  KEY `idx_benh` (`MaBenh`),
+  KEY `idx_sanpham` (`MaSP`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `benh_sanpham` */
+
+insert  into `benh_sanpham`(`ID`,`MaBenh`,`TenBenh`,`MaSP`) values 
+(1,'caChuaDom','Bệnh đốm trên cà chua','SP026'),
+(2,'caPheThanThu','Bệnh thán thư cà phê','SP029'),
+(3,'khoaiTayThoi','Bệnh thối khoai tây','SP032'),
+(4,'luaDaoOn','Bệnh đạo ôn lúa','SP031'),
+(5,'luaKhoVan','Bệnh khô vằn lúa','SP030'),
+(6,'mongToiDomMatCua','Bệnh đốm mắt cua trên mồng tơi','SP029'),
+(7,'otBoTri','Bọ trĩ trên ớt','SP025');
+
 /*Table structure for table `cthoadon` */
 
 DROP TABLE IF EXISTS `cthoadon`;
@@ -136,7 +162,10 @@ insert  into `hinhanhsanpham`(`MaAnh`,`MaSP`,`DuongDan`,`MoTa`) values
 ('HA026','SP026','images/products/SP026_1.jpg','Ảnh sản phẩm SP026'),
 ('HA027','SP027','images/products/SP027_1.jpg','Ảnh sản phẩm SP027'),
 ('HA028','SP028','images/products/SP028_1.jpg','Ảnh sản phẩm SP028'),
-('HA029','SP029','images/products/SP029_1.jpg','Ảnh sản phẩm SP029');
+('HA029','SP029','images/products/SP029_1.jpg','Ảnh sản phẩm SP029'),
+('HA030','SP030','images/products/SP030_1.jpg','Ảnh sản phẩm SP030'),
+('HA031','SP031','images/products/SP031_1.jpg','Ảnh sản phẩm SP031'),
+('HA032','SP032','images/products/SP032_1.jpg','Ảnh sản phẩm SP032');
 
 /*Table structure for table `hoadon` */
 
@@ -220,7 +249,7 @@ CREATE TABLE `lichsu_tuongtac` (
   KEY `idx_lstuongtac_thoigian` (`ThoiGian`),
   CONSTRAINT `fk_lstuongtac_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_lstuongtac_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `lichsu_tuongtac` */
 
@@ -235,7 +264,8 @@ insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLa
 (8,'KH001',NULL,'SP002','xem',1,'2026-12-02 14:11:05'),
 (9,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:11:09'),
 (10,'KH001',NULL,'SP027','xem',1,'2026-12-02 14:11:12'),
-(11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23');
+(11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23'),
+(12,'KH001',NULL,'SP032','xem',1,'2026-12-06 20:16:03');
 
 /*Table structure for table `ncc` */
 
@@ -280,7 +310,8 @@ insert  into `ncc`(`MaNCC`,`TenNCC`,`Diachi`,`SDT`) values
 ('NCC26','Công ty TNHH Tô Đăng Khoa','292 Phạm Văn Đồng, Phường 1, Quận Gò Vấp, TP.HCM','0835885678'),
 ('NCC27','Công ty TNHH Ngân Anh','378/4 Điện Biên Phủ, Phường 11, Quận 10, TP.HCM','0838327127'),
 ('NCC28','Công ty TNHH Corteva Agriscience','Lầu 14, Tòa nhà MPlaza Saigon, 39 Lê Duẩn, P. Bến Nghé, Quận 1, TP.HCM','1800588808'),
-('NCC29','Công ty TNHH Bayer Việt Nam','Lô 118/4, KCN Amata, Phường Long Bình, TP. Biên Hòa, Đồng Nai','0838450828');
+('NCC29','Công ty TNHH Bayer Việt Nam','Lô 118/4, KCN Amata, Phường Long Bình, TP. Biên Hòa, Đồng Nai','0838450828'),
+('NCC30','Công ty CP Khử trùng Việt Nam (VFC)','Số 29 Tôn Đức Thắng, Phường Sài Gòn (Quận 1), TP.HCM','02838228097');
 
 /*Table structure for table `nhanvien` */
 
@@ -394,7 +425,10 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 ('SP026','Thuốc trị thối nhũn PONER - 40TB','NCC26','Gói',11000.00,1600,0),
 ('SP027','NeemNim Ấn Độ (100ml)','NCC27','Chai',69000.00,390,0),
 ('SP028','Thuốc trừ sâu RADIANT 60SC (15ml)','NCC28','Gói',44000.00,950,0),
-('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0);
+('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0),
+('SP030','Thuốc trừ bệnh ANVIL 5SC (100ML)','NCC30','Chai',47000.00,10,0),
+('SP031','Thuốc trừ nấm bệnh Amistar Top 325SC (100ML)','NCC30','Chai',205000.00,10,0),
+('SP032','Chế phẩm Trichoderma Humic Plus SFARM (1kg)','NCC02','Gói',89000.00,10,0);
 
 /*Table structure for table `taikhoan` */
 
