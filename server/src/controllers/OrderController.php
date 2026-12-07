@@ -3,15 +3,51 @@ declare(strict_types=1);
 
 final class OrderController
 {
-    public function __construct(private OrderData $orderData)
+    public function __construct(private OrderData $orderData, private ?ActivityLog $nhatKy = null)
     {
+    }
+
+    /**
+     * Phạm vi xem đơn hàng theo QUYỀN (không so sánh tên vai trò):
+     *  - có don_hang.xem_tat_ca  -> null  (xem mọi đơn)
+     *  - còn lại                 -> mã TK (chỉ đơn của chính mình; mã rỗng => không có đơn nào)
+     * Mặc định là phạm vi HẸP nhất nên nếu quên kiểm tra ở route cũng không lộ đơn của người khác.
+     */
+    private function maTaiKhoanGioiHan(array $nguoiDung): ?string
+    {
+        return Auth::coQuyen('don_hang.xem_tat_ca')
+            ? null
+            : (string) ($nguoiDung['id'] ?? '');
+    }
+
+    /**
+     * Quyền cần có để thực hiện một yêu cầu PATCH đơn hàng, suy ra từ nội dung yêu cầu.
+     * Route gọi hàm này rồi kiểm tra từng quyền.
+     *
+     * @return string[]
+     */
+    public static function quyenCanChoCapNhat(array $duLieu): array
+    {
+        $quyen = [];
+        if (($duLieu['trangThai'] ?? null) !== null) {
+            $quyen[] = 'don_hang.cap_nhat';
+        }
+
+        $thanhToan = $duLieu['trangThaiThanhToan'] ?? null;
+        if ($thanhToan === 'da_thanh_toan') {
+            $quyen[] = 'thanh_toan.xac_nhan';
+        } elseif ($thanhToan === 'da_hoan_tien') {
+            $quyen[] = 'thanh_toan.hoan_tien';
+        } elseif ($thanhToan !== null) {
+            $quyen[] = 'don_hang.cap_nhat'; // giá trị lạ: để hàm kiểm tra dữ liệu trả 422
+        }
+
+        return $quyen;
     }
 
     public function hienThiDanhSach(array $nguoiDung): void
     {
-        $maTK = $nguoiDung['vaiTro'] === 'khach_hang'
-            ? (string) $nguoiDung['id']
-            : null;
+        $maTK = $this->maTaiKhoanGioiHan($nguoiDung);
         $donHang = array_map(
             fn (array $don): array => $this->themHuongDanThanhToan($don),
             $this->orderData->danhSachDonHang($maTK)
@@ -29,9 +65,7 @@ final class OrderController
             return;
         }
 
-        $maTK = $nguoiDung['vaiTro'] === 'khach_hang'
-            ? (string) $nguoiDung['id']
-            : null;
+        $maTK = $this->maTaiKhoanGioiHan($nguoiDung);
         $donHang = $this->orderData->chiTietDonHang($maHD, $maTK);
         if ($donHang === null) {
             $this->guiLoi('order_not_found', 'Không tìm thấy đơn hàng.', 404);
@@ -41,7 +75,8 @@ final class OrderController
         JsonResponse::gui(['donHang' => $this->themHuongDanThanhToan($donHang)]);
     }
 
-    public function hienThiPhuongThucThanhToan(): void
+    /** Thông tin tài khoản ngân hàng chỉ gửi cho người có quyền đặt hàng (don_hang.tao). */
+    public function hienThiPhuongThucThanhToan(bool $kemThongTinNganHang = false): void
     {
         $phuongThuc = [
             ['ma' => 'cod', 'ten' => 'Thanh toán khi nhận hàng'],
@@ -49,13 +84,13 @@ final class OrderController
         ];
         $chuyenKhoan = $this->layCauHinhChuyenKhoan();
         if ($chuyenKhoan !== null) {
-            $phuongThuc[] = [
-                'ma' => 'bank_transfer',
-                'ten' => 'Chuyển khoản thủ công',
-                'nganHang' => $chuyenKhoan['nganHang'],
-                'soTaiKhoan' => $chuyenKhoan['soTaiKhoan'],
-                'chuTaiKhoan' => $chuyenKhoan['chuTaiKhoan'],
-            ];
+            $muc = ['ma' => 'bank_transfer', 'ten' => 'Chuyển khoản thủ công'];
+            if ($kemThongTinNganHang) {
+                $muc['nganHang'] = $chuyenKhoan['nganHang'];
+                $muc['soTaiKhoan'] = $chuyenKhoan['soTaiKhoan'];
+                $muc['chuTaiKhoan'] = $chuyenKhoan['chuTaiKhoan'];
+            }
+            $phuongThuc[] = $muc;
         }
 
         JsonResponse::gui(['phuongThuc' => $phuongThuc]);
@@ -105,6 +140,10 @@ final class OrderController
             return;
         }
 
+        $this->nhatKy?->ghi('don_hang.tao', 'hoadon', (string) ($donDaTao['MaHD'] ?? ''), [
+            'phuongThuc' => $donHang['phuongThucThanhToan'],
+        ]);
+
         JsonResponse::gui([
             'donHang' => $this->themHuongDanThanhToan($donDaTao),
         ], 201);
@@ -149,6 +188,15 @@ final class OrderController
         } catch (OrderException $loi) {
             $this->guiLoi($loi->errorCode, $loi->getMessage(), $loi->httpStatus);
             return;
+        }
+
+        if ($trangThai !== null) {
+            $this->nhatKy?->ghi('don_hang.cap_nhat', 'hoadon', $maHD, ['trangThai' => $trangThai]);
+        }
+        if ($thanhToan === 'da_thanh_toan') {
+            $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD);
+        } elseif ($thanhToan === 'da_hoan_tien') {
+            $this->nhatKy?->ghi('thanh_toan.hoan_tien', 'hoadon', $maHD);
         }
 
         JsonResponse::gui(['donHang' => $donHang]);

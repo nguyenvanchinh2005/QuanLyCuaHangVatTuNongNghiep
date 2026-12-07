@@ -170,6 +170,7 @@ let trangSanPham = 1;
 let danhMucDangMo = "Mẫu Chậu Mới 2026";
 let menuDanhMucDangMo = false;
 let urlAnhCayXemTruoc = null;
+let tepAnhCayDaChon = null;
 let boDemGuiOtp = null;
 const danhSachDanhMuc = [
   {
@@ -415,7 +416,9 @@ async function goiApi(duongDan, tuyChon = {}) {
   }
   if (!phanHoi.ok) {
     throw new Error(
-      duLieu?.error?.message || `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
+      duLieu?.error?.message ||
+      duLieu?.thongBao ||
+      `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
     );
   }
   return duLieu;
@@ -2643,6 +2646,77 @@ async function hienChiTietSanPham(maSanPham) {
 }
 
 document.addEventListener("click", async (suKien) => {
+  const nutNhanDienCay = suKien.target.closest("#nutNhanDienCay");
+  if (nutNhanDienCay) {
+    if (!tepAnhCayDaChon) {
+      hienThongBao("Vui lòng chọn ảnh trước.");
+      return;
+    }
+
+    nutNhanDienCay.disabled = true;
+    nutNhanDienCay.innerHTML = "Đang phân tích...";
+
+    try {
+      const formData = new FormData();
+      formData.append("anh", tepAnhCayDaChon);
+
+      const ketQua = await goiApi("/api/nhan-dien", {
+        method: "POST",
+        body: formData,
+      });
+
+      const noiDungTaiAnh = document.getElementById("noiDungTaiAnh");
+      if (noiDungTaiAnh) {
+        document.getElementById("ketQuaNhanDienCay")?.remove();
+        document.getElementById("sanPhamGoiYTuAI")?.remove();
+        const loaiCayHienThi =
+          ketQua.loaiCayHienThi || ketQua.loaiCay;
+        const tinhTrangHienThi =
+          ketQua.tinhTrangHienThi || ketQua.tinhTrang;
+        noiDungTaiAnh.insertAdjacentHTML(
+          "beforeend",
+          `<div id="ketQuaNhanDienCay" class="mt-4 rounded-lg border border-emerald-700/50 bg-emerald-950/30 p-3 text-left"><strong class="block text-white">Loại cây: ${thoatHTML(loaiCayHienThi)}</strong><strong class="mt-1 block text-emerald-300">Tình trạng: ${thoatHTML(tinhTrangHienThi)}</strong></div>`,
+        );
+
+        const sanPhamGoiY = Array.isArray(ketQua.sanPhamGoiY)
+          ? ketQua.sanPhamGoiY
+          : [];
+
+        if (sanPhamGoiY.length > 0) {
+          noiDungTaiAnh.insertAdjacentHTML(
+            "beforeend",
+            `<div id="sanPhamGoiYTuAI" class="mt-3 w-full text-left"><strong class="mb-2 block text-sm text-white">Thuốc/gợi ý phù hợp</strong><div class="grid gap-2 sm:grid-cols-2">${sanPhamGoiY.map((sanPham) => `
+              <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3">
+                ${sanPham.anh
+                  ? `<img class="h-14 w-14 rounded-md object-cover" src="${thoatHTML(sanPham.anh)}" alt="${thoatHTML(sanPham.TenSP)}">`
+                  : `<span class="grid h-14 w-14 place-items-center rounded-md bg-[#232c29] text-emerald-400">${taoIcon("package")}</span>`}
+                <div class="min-w-0">
+                  <strong class="block truncate text-xs text-white">${thoatHTML(sanPham.TenSP)}</strong>
+                  <span class="mt-1 block text-xs font-bold text-emerald-300">${dinhDangTien(sanPham.Giaban)}</span>
+                  <span class="mt-1 block text-[11px] text-gray-400">Còn ${Number(sanPham.Soluong || 0)} ${thoatHTML(sanPham.DviTinh)}</span>
+                </div>
+              </article>`).join("")}</div></div>`,
+          );
+        } else if (ketQua.thongTinBenh === null) {
+          noiDungTaiAnh.insertAdjacentHTML(
+            "beforeend",
+            `<div id="sanPhamGoiYTuAI" class="mt-3 rounded-lg border border-[#3f493f] p-3 text-left text-xs text-gray-400">Không tìm thấy sản phẩm phù hợp trong bảng gợi ý bệnh.</div>`,
+          );
+        }
+        veIcon();
+      }
+      hienThongBao("Đã phân tích ảnh thành công.");
+    } catch (loi) {
+      console.error("Không thể phân tích ảnh.", loi);
+      hienThongBao(loi.message || "Không thể phân tích ảnh.");
+    } finally {
+      nutNhanDienCay.disabled = false;
+      nutNhanDienCay.innerHTML = `${taoIcon("search")} Phân tích lại`;
+      veIcon();
+    }
+    return;
+  }
+
   const nutCapNhatTrangThai = suKien.target.closest(
     "[data-cap-nhat-trang-thai]",
   );
@@ -3083,13 +3157,15 @@ document.addEventListener("change", (suKien) => {
     if (!tep) return;
     if (!tep.type.startsWith("image/") || tep.size > 10 * 1024 * 1024) {
       suKien.target.value = "";
+      tepAnhCayDaChon = null;
       hienThongBao("Chọn ảnh hợp lệ có dung lượng tối đa 10 MB.");
       return;
     }
+    tepAnhCayDaChon = tep;
     if (urlAnhCayXemTruoc) URL.revokeObjectURL(urlAnhCayXemTruoc);
     urlAnhCayXemTruoc = URL.createObjectURL(tep);
     document.getElementById("noiDungTaiAnh").innerHTML =
-      `<img class="st-preview-image" src="${urlAnhCayXemTruoc}" alt="Ảnh cây bạn vừa chọn"><strong>${thoatHTML(tep.name)}</strong><p>Ảnh chỉ được xem trước trên thiết bị này; chưa có chức năng gửi ảnh phân tích.</p><label class="nut-phu" for="tepAnhCay">${taoIcon("image-plus")} Chọn ảnh khác</label><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn ảnh khác">`;
+      `<img class="st-preview-image" src="${urlAnhCayXemTruoc}" alt="Ảnh cây bạn vừa chọn"><strong>${thoatHTML(tep.name)}</strong><div class="mt-3 flex flex-wrap justify-center gap-2"><button type="button" id="nutNhanDienCay" class="nut-chinh">${taoIcon("search")} Phân tích ảnh</button><label class="nut-phu" for="tepAnhCay">${taoIcon("image-plus")} Chọn ảnh khác</label></div><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn ảnh khác">`;
     veIcon();
     return;
   }

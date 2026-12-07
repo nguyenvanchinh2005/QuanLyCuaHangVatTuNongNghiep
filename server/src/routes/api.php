@@ -56,8 +56,165 @@ $tuChoiPhuongThuc = static function (string $choPhep): void {
     ], 405);
 };
 
+// Nhận diện cây và bệnh cây bằng dịch vụ AI FastAPI
+if ($duongDan === '/api/nhan-dien') {
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('POST');
+        return;
+    }
+
+    if (!Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    if (!isset($_FILES['anh']) || $_FILES['anh']['error'] !== UPLOAD_ERR_OK) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Chưa có ảnh hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    $tepAnh = $_FILES['anh'];
+    $tenAnh = basename((string) $tepAnh['name']);
+    $duoiAnh = strtolower(pathinfo($tenAnh, PATHINFO_EXTENSION));
+
+    if (!in_array($duoiAnh, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Chỉ hỗ trợ JPG, JPEG, PNG hoặc WEBP.',
+        ], 400);
+        return;
+    }
+
+    if (!is_uploaded_file((string) $tepAnh['tmp_name'])) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Ảnh tải lên không hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    if ((int) $tepAnh['size'] > 10 * 1024 * 1024) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Ảnh vượt quá dung lượng tối đa 10 MB.',
+        ], 413);
+        return;
+    }
+
+    $mimeType = strtolower((string) ($tepAnh['type'] ?? ''));
+
+    if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Nội dung tải lên không phải ảnh hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    $curl = curl_init('http://127.0.0.1:8001/nhan-dien');
+    curl_setopt_array($curl, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => [
+            'anh' => new CURLFile(
+                (string) $tepAnh['tmp_name'],
+                is_string($mimeType) ? $mimeType : 'application/octet-stream',
+                $tenAnh
+            ),
+        ],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 30,
+    ]);
+
+    $phanHoi = curl_exec($curl);
+    $maHttp = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $loiCurl = curl_error($curl);
+
+    if (!is_string($phanHoi) || $loiCurl !== '') {
+        error_log('[Nhan dien AI] curl: ' . ($loiCurl !== '' ? $loiCurl : 'khong co phan hoi'));
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Không thể kết nối tới dịch vụ AI.',
+        ], 503);
+        return;
+    }
+
+    $duLieuAi = json_decode($phanHoi, true);
+
+    if (!is_array($duLieuAi) || $maHttp >= 400) {
+        error_log(sprintf(
+            '[Nhan dien AI] HTTP %d: %s',
+            $maHttp,
+            is_string($phanHoi) ? substr($phanHoi, 0, 1000) : 'khong co phan hoi'
+        ));
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Dịch vụ AI không trả kết quả hợp lệ.',
+        ], 502);
+        return;
+    }
+
+    $maBenh = (string) ($duLieuAi['tinhTrang'] ?? '');
+    $sanPhamGoiY = [];
+    $thongTinBenh = null;
+
+    if ($maBenh !== '') {
+        $cauTruyVan = $ketNoi()->prepare(
+            'SELECT bs.MaBenh, bs.TenBenh,
+                    s.MaSP, s.TenSP, s.Giaban, s.Soluong, s.DviTinh,
+                    s.DaAn,
+                    EXISTS (
+                        SELECT 1 FROM hinhanhsanpham i WHERE i.MaSP = s.MaSP
+                    ) AS CoHinhAnh
+             FROM benh_sanpham bs
+             INNER JOIN sanpham s
+               ON s.MaSP COLLATE utf8mb4_unicode_ci
+                = bs.MaSP COLLATE utf8mb4_unicode_ci
+             WHERE bs.MaBenh COLLATE utf8mb4_unicode_ci
+               = :maBenh COLLATE utf8mb4_unicode_ci
+               AND s.DaAn = 0
+             ORDER BY s.TenSP, s.MaSP'
+        );
+        $cauTruyVan->execute([':maBenh' => $maBenh]);
+        $cacDong = $cauTruyVan->fetchAll();
+
+        foreach ($cacDong as $dong) {
+            if ($thongTinBenh === null) {
+                $thongTinBenh = [
+                    'MaBenh' => (string) $dong['MaBenh'],
+                    'TenBenh' => (string) $dong['TenBenh'],
+                ];
+            }
+
+            $sanPhamGoiY[] = [
+                'MaSP' => (string) $dong['MaSP'],
+                'TenSP' => (string) $dong['TenSP'],
+                'Giaban' => $dong['Giaban'] === null ? null : (int) $dong['Giaban'],
+                'Soluong' => $dong['Soluong'] === null ? null : (int) $dong['Soluong'],
+                'DviTinh' => (string) ($dong['DviTinh'] ?? ''),
+                'anh' => (bool) $dong['CoHinhAnh']
+                    ? '/api/san-pham/' . rawurlencode((string) $dong['MaSP']) . '/hinh-anh'
+                    : null,
+            ];
+        }
+    }
+
+    $duLieuAi['thongTinBenh'] = $thongTinBenh;
+    $duLieuAi['sanPhamGoiY'] = $sanPhamGoiY;
+
+    JsonResponse::gui($duLieuAi);
+    return;
+}
+
 $taoDieuKhienSanPham = static fn (): ProductController => new ProductController(
     new Product($ketNoi()),
+    new ActivityLog($ketNoi())
+);
+
+$taoDieuKhienDonHang = static fn (): OrderController => new OrderController(
+    new OrderData($ketNoi()),
     new ActivityLog($ketNoi())
 );
 
@@ -194,7 +351,11 @@ if ($duongDan === '/api/quan-tri') {
     }
 
     // Danh sách tài khoản chỉ gửi cho người có quyền tai_khoan.xem (admin).
-    (new AdminController(new AdminData($ketNoi())))->hienThiDuLieu(Auth::coQuyen('tai_khoan.xem'));
+    // Đơn hàng chỉ gửi cho người có don_hang.xem_tat_ca (nhân viên, admin).
+    (new AdminController(new AdminData($ketNoi())))->hienThiDuLieu(
+        Auth::coQuyen('don_hang.xem_tat_ca'),
+        Auth::coQuyen('tai_khoan.xem')
+    );
     return;
 }
 
@@ -268,7 +429,8 @@ if (in_array($duongDan, [
             return;
         }
 
-        if (!Auth::yeuCauDangNhap() || !Auth::kiemTraTokenCsrf()) {
+        // Chỉ khách hàng (thanh_toan.tao) được tạo giao dịch; PaymentData còn ép đơn phải của chính họ.
+        if (!Auth::yeuCauQuyen('thanh_toan.tao') || !Auth::kiemTraTokenCsrf()) {
             return;
         }
 
@@ -320,18 +482,20 @@ if ($duongDan === '/api/don-hang/phuong-thuc') {
         return;
     }
 
-    (new OrderController(new OrderData($ketNoi())))->hienThiPhuongThucThanhToan();
+    // Công khai danh sách phương thức; thông tin ngân hàng chỉ gửi cho người có quyền đặt hàng.
+    $taoDieuKhienDonHang()->hienThiPhuongThucThanhToan(Auth::coQuyen('don_hang.tao'));
     return;
 }
 
 if ($duongDan === '/api/don-hang') {
     if ($phuongThuc === 'GET') {
-        if (!Auth::yeuCauDangNhap()) {
+        // Khách: chỉ đơn của mình. Nhân viên/admin: mọi đơn (controller tự thu hẹp theo quyền).
+        if (!Auth::yeuCauMotTrongCacQuyen(['don_hang.xem_cua_minh', 'don_hang.xem_tat_ca'])) {
             return;
         }
 
         $nguoiDung = Auth::nguoiDungHienTai();
-        (new OrderController(new OrderData($ketNoi())))->hienThiDanhSach($nguoiDung);
+        $taoDieuKhienDonHang()->hienThiDanhSach($nguoiDung);
         return;
     }
 
@@ -340,7 +504,8 @@ if ($duongDan === '/api/don-hang') {
         return;
     }
 
-    if (!Auth::yeuCauDangNhap() || !Auth::kiemTraTokenCsrf()) {
+    // Đặt hàng: chỉ tài khoản có don_hang.tao (khách hàng).
+    if (!Auth::yeuCauQuyen('don_hang.tao') || !Auth::kiemTraTokenCsrf()) {
         return;
     }
 
@@ -350,7 +515,7 @@ if ($duongDan === '/api/don-hang') {
     }
 
     $nguoiDung = Auth::nguoiDungHienTai();
-    (new OrderController(new OrderData($ketNoi())))->taoDonHang($duLieu, (string) ($nguoiDung['id'] ?? ''));
+    $taoDieuKhienDonHang()->taoDonHang($duLieu, (string) ($nguoiDung['id'] ?? ''));
     return;
 }
 
@@ -358,12 +523,12 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
     $maHD = rawurldecode($khop[1]);
 
     if ($phuongThuc === 'GET') {
-        if (!Auth::yeuCauDangNhap()) {
+        if (!Auth::yeuCauMotTrongCacQuyen(['don_hang.xem_cua_minh', 'don_hang.xem_tat_ca'])) {
             return;
         }
 
         $nguoiDung = Auth::nguoiDungHienTai();
-        (new OrderController(new OrderData($ketNoi())))->hienThiChiTiet($maHD, $nguoiDung);
+        $taoDieuKhienDonHang()->hienThiChiTiet($maHD, $nguoiDung);
         return;
     }
 
@@ -372,7 +537,11 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    if (!Auth::yeuCauVaiTro(['nhan_vien', 'admin']) || !Auth::kiemTraTokenCsrf()) {
+    // Lớp 1: phải có ít nhất một quyền xử lý đơn/thanh toán, và CSRF hợp lệ.
+    if (
+        !Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien'])
+        || !Auth::kiemTraTokenCsrf()
+    ) {
         return;
     }
 
@@ -381,7 +550,14 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    (new OrderController(new OrderData($ketNoi())))->capNhatDonHang($maHD, $duLieu);
+    // Lớp 2: từng thao tác cụ thể cần đúng quyền của nó (đổi trạng thái / xác nhận tiền / hoàn tiền).
+    foreach (OrderController::quyenCanChoCapNhat($duLieu) as $quyenCan) {
+        if (!Auth::yeuCauQuyen($quyenCan)) {
+            return;
+        }
+    }
+
+    $taoDieuKhienDonHang()->capNhatDonHang($maHD, $duLieu);
     return;
 }
 
