@@ -195,10 +195,10 @@ CREATE TABLE `hoadon` (
 /*Data for the table `hoadon` */
 
 insert  into `hoadon`(`MaHD`,`Ngaylap`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
-('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD001','2026-10-01','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD002','2026-10-02','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD003','2026-10-03','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
@@ -249,7 +249,7 @@ CREATE TABLE `lichsu_tuongtac` (
   KEY `idx_lstuongtac_thoigian` (`ThoiGian`),
   CONSTRAINT `fk_lstuongtac_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_lstuongtac_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `lichsu_tuongtac` */
 
@@ -265,7 +265,8 @@ insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLa
 (9,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:11:09'),
 (10,'KH001',NULL,'SP027','xem',1,'2026-12-02 14:11:12'),
 (11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23'),
-(12,'KH001',NULL,'SP032','xem',1,'2026-12-06 20:16:03');
+(12,'KH001',NULL,'SP032','xem',1,'2026-12-06 20:16:03'),
+(13,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP015','xem',1,'2026-12-07 12:40:13');
 
 /*Table structure for table `ncc` */
 
