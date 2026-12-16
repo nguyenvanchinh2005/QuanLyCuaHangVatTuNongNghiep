@@ -178,6 +178,7 @@ let sapXepKho = "mac-dinh";
 let tuKhoaHoaDon = "";
 let locTrangThaiHoaDon = "";
 let tuKhoaTaiKhoan = "";
+let tuKhoaBaiVietBenh = "";
 let locVaiTroTaiKhoan = "";
 let boLocHienTai = {
   tuKhoa: "",
@@ -1222,7 +1223,7 @@ function veCamNang() {
       </div>
     </section>
     <section class="space-y-4"><div class="border-b border-[#3f493f]/60 pb-3"><h2 class="text-lg font-bold text-white">Thư viện cẩm nang tra cứu bệnh cây</h2><p class="mt-1 text-xs text-gray-400">Nội dung có trong hệ thống; không hiển thị kết quả chẩn đoán minh họa.</p></div>
-      ${baiViet.length ? `<div class="grid gap-4 sm:grid-cols-2">${baiViet.map((bai) => `<article class="group grid grid-cols-[88px_minmax(0,1fr)] gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 transition-colors hover:border-emerald-700">${bai.anh ? `<img class="h-[88px] w-[88px] rounded-lg border border-[#3f493f] object-cover" src="${thoatHTML(bai.anh)}" alt="" loading="lazy">` : `<span class="grid h-[88px] w-[88px] place-items-center rounded-lg border border-[#3f493f] bg-[#101915] text-emerald-400"><span class="material-symbols-outlined text-3xl">eco</span></span>`}<div><span class="text-[10.8px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-1 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-1 line-clamp-3 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p><button class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200" data-doc-bai="${thoatHTML(bai.ma)}">Xem nội dung ${taoIcon("arrow-right")}</button></div></article>`).join("")}</div>` : `<div class="rounded-xl border border-dashed border-[#3f493f] bg-[#141d1a] p-10 text-center text-sm text-gray-400"><strong class="block text-white">Chưa có bài viết</strong><span class="mt-1 block">Nội dung sẽ hiển thị tại đây khi được cung cấp.</span></div>`}
+      ${baiViet.length ? `<div class="grid gap-4 sm:grid-cols-2">${baiViet.map((bai) => `<article class="group grid grid-cols-[88px_minmax(0,1fr)] gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 transition-colors hover:border-emerald-700">${bai.anh ? `<img class="h-[88px] w-[88px] rounded-lg border border-[#3f493f] object-cover" src="${thoatHTML(bai.anh)}" alt="" loading="lazy">` : `<span class="grid h-[88px] w-[88px] place-items-center rounded-lg border border-[#3f493f] bg-[#101915] text-emerald-400"><span class="material-symbols-outlined text-3xl">eco</span></span>`}<div><span class="text-[10.8px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-1 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-1 line-clamp-3 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p><button class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200" data-doc-bai="${thoatHTML(bai.ma)}">Xem nội dung ${taoIcon("arrow-right")}</button></div></article>`).join("")}</div>` : ""}
     </section>
   </div>`;
 }
@@ -1566,7 +1567,7 @@ function veQuanTri() {
     ...(coXemTaiKhoan
       ? [["nguoi-dung", "Tài khoản & Phân quyền", "manage_accounts"]]
       : []),
-    ["benh-cay", "Dữ liệu bệnh cây & AI", "psychiatry"],
+    ["benh-cay", "Quản lý bài viết bệnh cây", "psychiatry"],
     ...(coXemNhatKy ? [["nhat-ky", "Nhật ký hoạt động", "history"]] : []),
   ];
   const [tieuDeTab, moTaTab] = {
@@ -1587,8 +1588,8 @@ function veQuanTri() {
       "Danh sách tài khoản và vai trò được lưu trong hệ thống.",
     ],
     "benh-cay": [
-      "Dữ liệu bệnh cây & AI",
-      "Thư viện tham khảo hiện có; dịch vụ chẩn đoán chưa được kết nối.",
+      "Quản lý bài viết bệnh cây",
+      "Tìm kiếm và xem các bài viết về bệnh cây.",
     ],
     "nhat-ky": [
       "Nhật ký hoạt động",
@@ -1665,9 +1666,8 @@ function veQuanTri() {
     </section>`;
   if (tabQuanTri === "nhat-ky") noiDungTab = veNhatKy();
   if (tabQuanTri === "benh-cay")
-    noiDungTab = `<section class="rounded-xl border border-amber-800/50 bg-[#14201c] p-5 sm:p-6"><div class="flex flex-col gap-4 sm:flex-row sm:items-center"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-amber-700/40 bg-amber-950/50 text-amber-300">${materialIcon("psychiatry", "text-2xl")}</span><div><span class="text-[12px] font-bold uppercase tracking-[.15em] text-amber-300">TRẠNG THÁI DỊCH VỤ</span><h2 class="mt-1 text-lg font-bold text-white">Chưa kết nối dịch vụ chẩn đoán AI</h2><p class="mt-1 max-w-3xl text-sm text-gray-400">Ứng dụng hiện chưa có API lưu dữ liệu bệnh cây, dataset huấn luyện hoặc chẩn đoán ảnh. Chỉ hiển thị nội dung thực có trong hệ thống.</p></div><span class="sm:ml-auto rounded-full border border-amber-700/50 bg-amber-950/40 px-3 py-1 text-xs font-bold text-amber-300">Chưa khả dụng</span></div></section>
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4"><article class="rounded-xl border border-[#213831] bg-[#14201c] p-4"><span class="text-[13.2px] text-gray-400">Bài tham khảo phiên này</span><strong class="mt-2 block text-2xl font-extrabold text-white">${duLieuLuu.benhCay.length}</strong></article><article class="rounded-xl border border-[#213831] bg-[#14201c] p-4"><span class="text-[13.2px] text-gray-400">Dataset ảnh</span><strong class="mt-2 block text-base font-bold text-amber-300">Chưa kết nối</strong></article><article class="rounded-xl border border-[#213831] bg-[#14201c] p-4"><span class="text-[13.2px] text-gray-400">Mô hình AI</span><strong class="mt-2 block text-base font-bold text-amber-300">Chưa kết nối</strong></article><article class="rounded-xl border border-[#213831] bg-[#14201c] p-4"><span class="text-[13.2px] text-gray-400">Sản phẩm liên kết</span><strong class="mt-2 block text-base font-bold text-gray-300">Chưa có dữ liệu</strong></article></section>
-    <section class="overflow-hidden rounded-xl border border-[#213831] bg-[#14201c]"><div class="border-b border-[#1f332c] p-5"><h2 class="text-base font-bold text-white">Thư viện bệnh cây</h2><p class="mt-1 text-xs text-gray-400">Hiển thị nội dung đang có, không dùng dữ liệu minh họa.</p></div><div class="p-5">${veBangBenh()}<p class="mt-4 flex gap-2 border-t border-[#1b2b25] pt-4 text-xs leading-5 text-gray-400">${materialIcon("info", "text-amber-300")}Việc thêm hoặc chỉnh sửa dữ liệu cần API lưu trữ riêng.</p></div></section>`;
+    noiDungTab = `<section class="overflow-hidden rounded-xl border border-[#213831] bg-[#14201c]"><div class="border-b border-[#1f332c] p-5"><h2 class="text-base font-bold text-white">Tìm kiếm bài viết</h2><p class="mt-1 text-xs text-gray-400">Tìm bài viết theo tên bệnh, cây trồng hoặc nội dung.</p></div><div class="p-4"><label class="relative block"><span class="sr-only">Tìm kiếm bài viết</span>${materialIcon("search", "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-base text-gray-500")}<input id="timBaiVietBenh" class="w-full rounded-lg border border-[#30453b] bg-[#0f1915] px-3 py-2 pl-9 text-xs text-gray-200 placeholder-gray-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" type="search" value="${thoatHTML(tuKhoaBaiVietBenh)}" placeholder="Nhập tên bài viết, bệnh cây..." aria-label="Tìm kiếm bài viết"></label></div></section>
+    <section class="overflow-hidden rounded-xl border border-[#213831] bg-[#14201c]"><div class="border-b border-[#1f332c] p-5"><h2 class="text-base font-bold text-white">Bài viết bệnh cây</h2><p class="mt-1 text-xs text-gray-400">Danh sách bài viết sẽ hiển thị tại đây.</p></div><div class="p-5">${veBangBenh()}</div></section>`;
   oNoiDung.innerHTML = `<div class="st-admin-root st-admin-page mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
     <div class="flex flex-col justify-between gap-4 border-b border-[#1d2f29] pb-5 md:flex-row md:items-end"><div><nav class="mb-2 flex items-center gap-2 text-xs font-medium text-gray-400" aria-label="Đường dẫn"><a class="text-gray-400 no-underline hover:text-emerald-400" href="../index.html">Không gian cửa hàng</a><span>/</span><span class="text-emerald-400">Quản trị</span></nav><h1 class="flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">${thoatHTML(tieuDeTab)}<span class="rounded-full border border-emerald-800/80 bg-emerald-950/80 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-emerald-400">${laAdmin ? "Admin Workspace" : "Staff Workspace"}</span></h1><p class="mt-1 text-xs text-gray-400 sm:text-sm">${thoatHTML(moTaTab)}</p></div><div class="flex flex-wrap gap-2">${tabQuanTri === "san-pham" && quyenSP.coThem ? `<button class="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-bold text-gray-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-500 hover:to-amber-600" id="nutThemSanPham" type="button">${materialIcon("add")}Thêm sản phẩm mới</button>` : `<a href="../index.html" class="flex items-center gap-2 rounded-lg border border-[#223932] bg-[#162420] px-3.5 py-2 text-xs font-semibold text-gray-200 no-underline hover:bg-[#1e332d]">${materialIcon("storefront")} Về cửa hàng</a>`}</div></div>
     <nav class="st-admin-tabs flex min-w-0 flex-wrap justify-center gap-x-6 border-b border-[#1d2f29]" role="tablist" aria-label="Các khu vực quản trị">${cacTab.map(tabButton).join("")}</nav>
@@ -1693,6 +1693,7 @@ function veQuanTri() {
     oHopSanPham.showModal();
   }
   apDungBoLocQuanTri();
+  apDungBoLocBaiVietBenh();
   veIcon();
 }
 
@@ -1921,9 +1922,36 @@ function veBangNguoiDung() {
 
 
 function veBangBenh() {
-  return duLieuLuu.benhCay.length
-    ? `<div class="grid gap-3 md:grid-cols-2">${duLieuLuu.benhCay.map((bai) => `<article class="rounded-xl border border-[#253d34] bg-[#101915] p-4"><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-2 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-2 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p></article>`).join("")}</div>`
-    : `<div class="rounded-lg border border-dashed border-[#35443c] bg-[#101915] p-10 text-center text-sm text-gray-400"><strong class="block text-white">Chưa có dữ liệu bệnh cây</strong><span class="mt-1 block">Nội dung tham khảo chưa được kết nối với API trong hệ thống.</span></div>`;
+  const baiViet = duLieuLuu.benhCay;
+  return `<div id="danhSachBaiVietBenh" class="grid gap-3 md:grid-cols-2">${baiViet.map((bai) => `<article class="st-plant-article rounded-xl border border-[#253d34] bg-[#101915] p-4" data-search="${thoatHTML([bai.ten, bai.loai, bai.moTa, bai.noiDung].filter(Boolean).join(" "))}"><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-2 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-2 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p></article>`).join("")}</div><div id="trangThaiBaiVietBenh" class="rounded-lg border border-dashed border-[#35443c] bg-[#101915] p-10 text-center text-sm text-gray-400">${baiViet.length ? "Không tìm thấy bài viết phù hợp." : "Chưa có bài viết bệnh cây. Bài viết bạn thêm sau sẽ hiển thị tại đây."}</div><p id="ketQuaLocBaiVietBenh" class="mt-3 text-[13.2px] text-gray-500"></p>`;
+}
+
+function apDungBoLocBaiVietBenh() {
+  const cacBaiViet = [...document.querySelectorAll(".st-plant-article")];
+  const tuKhoa = chuanHoaTimQuanTri(tuKhoaBaiVietBenh);
+  let soBaiVietHienThi = 0;
+
+  cacBaiViet.forEach((baiViet) => {
+    baiViet.hidden =
+      tuKhoa !== "" &&
+      !chuanHoaTimQuanTri(baiViet.dataset.search).includes(tuKhoa);
+    if (!baiViet.hidden) soBaiVietHienThi++;
+  });
+
+  const trangThai = document.getElementById("trangThaiBaiVietBenh");
+  if (trangThai) {
+    trangThai.hidden = cacBaiViet.length > 0 && soBaiVietHienThi > 0;
+    trangThai.textContent = cacBaiViet.length
+      ? "Không tìm thấy bài viết phù hợp."
+      : "Chưa có bài viết bệnh cây. Bài viết bạn thêm sau sẽ hiển thị tại đây.";
+  }
+
+  const ketQua = document.getElementById("ketQuaLocBaiVietBenh");
+  if (ketQua) {
+    ketQua.textContent = cacBaiViet.length
+      ? `Hiển thị ${soBaiVietHienThi}/${cacBaiViet.length} bài viết`
+      : "";
+  }
 }
 
 // =============================================================================
@@ -3323,6 +3351,10 @@ document.addEventListener("input", (suKien) => {
   if (suKien.target.dataset?.doManhMatKhau) {
     capNhatThangDoMatKhau(suKien.target);
     return;
+  }
+  if (suKien.target.id === "timBaiVietBenh") {
+    tuKhoaBaiVietBenh = suKien.target.value;
+    apDungBoLocBaiVietBenh();
   }
   if (suKien.target.id === "timKhoQuanTri") tuKhoaKho = suKien.target.value;
   if (suKien.target.id === "timHoaDonQuanTri")
