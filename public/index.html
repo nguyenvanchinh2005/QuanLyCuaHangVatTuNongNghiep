@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1512">
   <meta name="description" content="Vật tư nông nghiệp và cẩm nang chăm sóc cây trồng Vườn Phố.">
+  <script>(() => { let theme = "dark"; try { theme = localStorage.getItem("vuon_pho_theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch {} document.documentElement.dataset.theme = theme; document.documentElement.classList.toggle("dark", theme === "dark"); })();</script>
   <title>VƯỜN PHỐ - Vật tư nông nghiệp &amp; Cẩm nang chăm sóc cây trồng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,12 +37,11 @@
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body class="dark flex min-h-screen flex-col bg-[#0c1512] font-sans text-gray-200 antialiased">
+<body class="flex min-h-screen flex-col bg-[#0c1512] font-sans text-gray-200 antialiased">
   <a class="bo-qua" href="#noi-dung">Bỏ qua điều hướng</a>
   <div class="border-b border-[#25342d] bg-[#07100d] px-4 py-2 text-[12px] text-gray-400 sm:text-xs">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-3">
       <div class="flex items-center gap-2"><span class="material-symbols-outlined text-base text-emerald-400">local_shipping</span><span class="text-gray-200">Giao hàng toàn quốc</span><span class="hidden sm:inline-flex items-center gap-1"><span class="material-symbols-outlined text-base text-emerald-400">verified</span>Vật tư chọn lọc chính hãng</span></div>
-      <a class="flex items-center gap-1 text-gray-400 no-underline hover:text-emerald-300" href="tel:0865399086"><span class="material-symbols-outlined text-base text-amber-400">call</span><span>Tư vấn chăm cây: <strong class="text-gray-200">0865 399 086</strong></span></a>
     </div>
   </div>
   <header class="sticky top-0 z-40 border-b border-[#26352d] bg-[#0c1512]/95 shadow-lg shadow-black/20 backdrop-blur-md">
@@ -61,6 +61,7 @@
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <span class="hidden items-center gap-1.5 text-xs text-gray-400 lg:flex"><span class="material-symbols-outlined text-lg text-emerald-400">location_on</span><span><small class="block text-[12px] text-gray-500">Khu vực nhận hàng</small><strong class="text-gray-200">Toàn quốc</strong></span></span>
             <button class="flex min-h-10 items-center gap-1.5 rounded-lg border border-[#3f493f] bg-[#18211e] px-2.5 text-xs text-gray-200 transition-colors hover:bg-[#232c29] sm:px-3" id="nutTaiKhoan" type="button"><span class="material-symbols-outlined text-lg">person</span><span class="hidden sm:inline">Đăng nhập</span></button>
+            <button class="nut-doi-giao-dien" type="button" data-doi-giao-dien aria-label="Chuyển sang giao diện sáng" title="Chuyển giao diện"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span><span class="sr-only">Giao diện sáng</span></button>
             <button class="tai-khoan-nut hidden" data-xem="tai-khoan" aria-label="Tài khoản"></button>
             <button class="relative flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-700/40 bg-[#18211e] text-emerald-300 transition-colors hover:bg-[#232c29]" id="nutMoGio" data-xem="gio-hang" type="button" aria-label="Mở giỏ hàng"><span class="material-symbols-outlined">shopping_bag</span><span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0c1512] bg-amber-500 px-1 text-[12px] font-bold text-amber-950" id="soLuongGio">0</span></button>
           </div>

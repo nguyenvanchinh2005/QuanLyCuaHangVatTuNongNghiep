@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1512">
+  <script>(() => { let theme = "dark"; try { theme = localStorage.getItem("vuon_pho_theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch {} document.documentElement.dataset.theme = theme; document.documentElement.classList.toggle("dark", theme === "dark"); })();</script>
   <meta name="description" content="Phân hệ quản trị Vườn Phố.">
   <title>Quản trị cửa hàng - Vườn Phố</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +35,7 @@
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="../assets/css/app.css">
 </head>
-<body class="dark min-h-screen flex flex-col bg-[#0c1512] font-sans text-gray-200 antialiased" data-trang-vao="quan-tri" data-vai-tro-yeu-cau="admin">
+<body class="min-h-screen flex flex-col bg-[#0c1512] font-sans text-gray-200 antialiased" data-trang-vao="quan-tri" data-vai-tro-yeu-cau="admin">
   <a class="bo-qua" href="#noi-dung">Bỏ qua điều hướng</a>
   <header class="sticky top-0 z-50 border-b border-[#1f332c] bg-[#0c1512]/95 backdrop-blur-md">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -55,6 +56,7 @@
             <input id="oTimKiem" class="w-full rounded-lg border border-[#223932] bg-[#14201c] py-2 pl-9 pr-3 text-xs text-gray-200 placeholder-gray-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" type="search" placeholder="Tìm sản phẩm trên cửa hàng...">
           </form>
           <span id="adminVaiTro" class="hidden rounded-full border border-emerald-800/80 bg-emerald-950/70 px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide text-emerald-300 sm:inline-flex">Admin</span>
+          <button class="nut-doi-giao-dien" type="button" data-doi-giao-dien aria-label="Chuyển sang giao diện sáng" title="Chuyển giao diện"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span><span class="sr-only">Giao diện sáng</span></button>
           <span class="sr-only" id="soLuongGio">0</span>
           <button class="rounded-lg px-2 py-2 text-xs font-semibold text-red-400 transition-colors hover:bg-red-950/30 hover:text-red-300" type="button" data-admin-logout aria-label="Đăng xuất"><span class="material-symbols-outlined text-lg">logout</span><span class="sr-only">Đăng xuất</span></button>
         </div>

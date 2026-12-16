@@ -18,7 +18,8 @@ final class PaymentData
         try {
             $timHoaDon = $this->database->prepare(
                 'SELECT h.MaHD, h.MaKH, h.TongTien, h.TrangThai,
-                        h.TrangThaiThanhToan, h.PhuongThucThanhToan
+                        h.TrangThaiThanhToan, h.PhuongThucThanhToan,
+                        h.NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR) AS DaQuaHan
                  FROM hoadon h
                  INNER JOIN taikhoan t ON t.MaKH = h.MaKH
                  WHERE h.MaHD = :maHD AND t.MaTK = :maTK
@@ -52,6 +53,14 @@ final class PaymentData
                     'order_not_payable',
                     409,
                     'Hóa đơn không ở trạng thái chờ thanh toán.'
+                );
+            }
+
+            if ((int) $hoaDon['DaQuaHan'] === 1) {
+                throw new OrderException(
+                    'order_payment_expired',
+                    409,
+                    'Đơn VNPay đã quá hạn thanh toán. Vui lòng tạo đơn hàng mới.'
                 );
             }
 
@@ -244,6 +253,10 @@ final class PaymentData
                 $capNhatHoaDon = $this->database->prepare(
                     'UPDATE hoadon
                      SET TrangThaiThanhToan = :trangThaiThanhToan,
+                         TrangThai = CASE
+                             WHEN TrangThai = \'cho_xac_nhan\' THEN \'dang_xu_ly\'
+                             ELSE TrangThai
+                         END,
                          NgayThanhToan = COALESCE(NgayThanhToan, NOW())
                      WHERE MaHD = :maHD
                        AND TrangThaiThanhToan = :trangThaiCu'
