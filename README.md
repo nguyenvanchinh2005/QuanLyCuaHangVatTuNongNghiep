@@ -284,3 +284,17 @@ Mật khẩu mẫu: `123456`.
 | Giao diện vẫn như cũ | Nhấn Ctrl+F5; kiểm tra `app.js` đã đặt đúng `public/assets/js/`. |
 | Báo thiếu `pdo_mysql` | Bật `extension=pdo_mysql` trong `php.ini` rồi mở terminal mới. |
 | Đăng nhập báo "Tài khoản đã bị khóa" | Tài khoản có `TrangThai = 0`. Admin mở khóa, hoặc: `UPDATE taikhoan SET TrangThai = 1 WHERE TenTK = '...';` |
+
+---
+
+## 9. AI gợi ý thuốc thông qua chẩn đoán
+
+Để chạy chức năng AI gợi ý thuốc thông qua chẩn đoán:
+
+1. Cài Python và các thư viện PyTorch, Pillow.
+2. Cài FastAPI, Uvicorn và `python-multipart` để chạy dịch vụ AI tích hợp với website.
+3. Từ thư mục dự án, khởi động dịch vụ:
+   ```powershell
+   cd C:\QuanLyCuaHangVatTuNongNghiep\AI_NongNghiep
+   .\venv\Scripts\python.exe -m uvicorn api_ai:app --host 127.0.0.1 --port 8001
+   ```
