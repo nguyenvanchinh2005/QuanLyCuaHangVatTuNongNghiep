@@ -1,0 +1,15 @@
+# File môi trường
+.env
+server/.env
+
+# File Word
+*.docx
+
+# Thư mục 
+# Python virtual environment
+AI_NongNghiep/venv/
+
+# Python cache
+__pycache__/
+*.pyc
+

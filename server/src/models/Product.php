@@ -56,6 +56,206 @@ final class Product
         return $duongDan === false || $duongDan === null || $duongDan === '' ? null : $duongDan;
     }
 
+    public function danhSachNhaCungCap(): array
+    {
+        $cauTruyVan = $this->database->query(
+            'SELECT n.MaNCC, n.TenNCC, n.Diachi, n.SDT,
+                    COUNT(s.MaSP) AS SoSanPham
+             FROM ncc n
+             LEFT JOIN sanpham s ON s.MaNCC = n.MaNCC
+             GROUP BY n.MaNCC, n.TenNCC, n.Diachi, n.SDT
+             ORDER BY n.MaNCC ASC, n.TenNCC ASC'
+        );
+
+        return array_map(static function (array $dong): array {
+            $dong['SoSanPham'] = (int) ($dong['SoSanPham'] ?? 0);
+            return $dong;
+        }, $cauTruyVan->fetchAll());
+    }
+
+    public function timNhaCungCapTheoMa(string $maNCC): ?array
+    {
+        $cauTruyVan = $this->database->prepare(
+            'SELECT n.MaNCC, n.TenNCC, n.Diachi, n.SDT,
+                    COUNT(s.MaSP) AS SoSanPham
+             FROM ncc n
+             LEFT JOIN sanpham s ON s.MaNCC = n.MaNCC
+             WHERE n.MaNCC = :maNCC
+             GROUP BY n.MaNCC, n.TenNCC, n.Diachi, n.SDT
+             LIMIT 1'
+        );
+        $cauTruyVan->execute(['maNCC' => $maNCC]);
+        $dong = $cauTruyVan->fetch();
+        if ($dong === false) {
+            return null;
+        }
+        $dong['SoSanPham'] = (int) ($dong['SoSanPham'] ?? 0);
+        return $dong;
+    }
+
+    public function goiYMaSanPham(): string
+    {
+        $soTiepTheo = (int) $this->database->query(
+            "SELECT COALESCE(MAX(CAST(SUBSTRING(MaSP, 3) AS UNSIGNED)), 0) + 1
+             FROM sanpham
+             WHERE MaSP REGEXP '^SP[0-9]+$'"
+        )->fetchColumn();
+
+        $kiemTra = $this->database->prepare('SELECT 1 FROM sanpham WHERE MaSP = :maSP LIMIT 1');
+        for ($i = 0; $i < 100; $i++) {
+            $maGoiY = 'SP' . str_pad((string) ($soTiepTheo + $i), 3, '0', STR_PAD_LEFT);
+            if (strlen($maGoiY) > 6) {
+                break;
+            }
+            $kiemTra->execute(['maSP' => $maGoiY]);
+            if ($kiemTra->fetchColumn() === false) {
+                return $maGoiY;
+            }
+        }
+
+        return 'SP' . str_pad((string) $soTiepTheo, 3, '0', STR_PAD_LEFT);
+    }
+
+    public function goiYMaNhaCungCap(): string
+    {
+        $soTiepTheo = (int) $this->database->query(
+            "SELECT COALESCE(MAX(CAST(SUBSTRING(MaNCC, 4) AS UNSIGNED)), 0) + 1
+             FROM ncc
+             WHERE MaNCC REGEXP '^NCC[0-9]+$'"
+        )->fetchColumn();
+
+        $kiemTra = $this->database->prepare('SELECT 1 FROM ncc WHERE MaNCC = :maNCC LIMIT 1');
+        for ($i = 0; $i < 100; $i++) {
+            $so = $soTiepTheo + $i;
+            $maGoiY = 'NCC' . ($so < 100 ? str_pad((string) $so, 2, '0', STR_PAD_LEFT) : (string) $so);
+            if (strlen($maGoiY) > 6) {
+                break;
+            }
+            $kiemTra->execute(['maNCC' => $maGoiY]);
+            if ($kiemTra->fetchColumn() === false) {
+                return $maGoiY;
+            }
+        }
+
+        return 'NCC' . str_pad((string) $soTiepTheo, 2, '0', STR_PAD_LEFT);
+    }
+
+    public function taoNhaCungCap(array $ncc): void
+    {
+        $cauTruyVan = $this->database->prepare(
+            'INSERT INTO ncc (MaNCC, TenNCC, Diachi, SDT)
+             VALUES (:maNCC, :tenNCC, :diaChi, :sdt)'
+        );
+        $cauTruyVan->execute([
+            'maNCC' => $ncc['MaNCC'],
+            'tenNCC' => $ncc['TenNCC'],
+            'diaChi' => $ncc['Diachi'],
+            'sdt' => $ncc['SDT'],
+        ]);
+    }
+
+    public function capNhatNhaCungCap(string $maNCC, array $ncc): bool
+    {
+        $cauTruyVan = $this->database->prepare(
+            'UPDATE ncc
+             SET TenNCC = :tenNCC, Diachi = :diaChi, SDT = :sdt
+             WHERE MaNCC = :maNCC'
+        );
+        $cauTruyVan->execute([
+            'tenNCC' => $ncc['TenNCC'],
+            'diaChi' => $ncc['Diachi'],
+            'sdt' => $ncc['SDT'],
+            'maNCC' => $maNCC,
+        ]);
+
+        return $cauTruyVan->rowCount() > 0 || $this->timMaNhaCungCapTheoMa($maNCC) !== null;
+    }
+
+    public function luuHinhAnh(string $maSP, string $duongDan, string $moTa): array
+    {
+        $this->database->beginTransaction();
+        try {
+            $timCu = $this->database->prepare(
+                'SELECT MaAnh, DuongDan
+                 FROM hinhanhsanpham
+                 WHERE MaSP = :maSP
+                 ORDER BY MaAnh ASC
+                 LIMIT 1
+                 FOR UPDATE'
+            );
+            $timCu->execute(['maSP' => $maSP]);
+            $anhCu = $timCu->fetch();
+
+            if ($anhCu !== false) {
+                $maAnh = (string) $anhCu['MaAnh'];
+                $capNhat = $this->database->prepare(
+                    'UPDATE hinhanhsanpham
+                     SET DuongDan = :duongDan, MoTa = :moTa
+                     WHERE MaAnh = :maAnh'
+                );
+                $capNhat->execute([
+                    'duongDan' => $duongDan,
+                    'moTa' => $moTa,
+                    'maAnh' => $maAnh,
+                ]);
+                $this->database->commit();
+
+                return [
+                    'MaAnh' => $maAnh,
+                    'MaSP' => $maSP,
+                    'DuongDan' => $duongDan,
+                    'DuongDanCu' => (string) ($anhCu['DuongDan'] ?? ''),
+                ];
+            }
+
+            $soTiepTheo = (int) $this->database->query(
+                "SELECT COALESCE(MAX(CAST(SUBSTRING(MaAnh, 3) AS UNSIGNED)), 0) + 1
+                 FROM hinhanhsanpham
+                 WHERE MaAnh REGEXP '^HA[0-9]+$'
+                 FOR UPDATE"
+            )->fetchColumn();
+            $maAnh = 'HA' . str_pad((string) $soTiepTheo, 3, '0', STR_PAD_LEFT);
+
+            $them = $this->database->prepare(
+                'INSERT INTO hinhanhsanpham (MaAnh, MaSP, DuongDan, MoTa)
+                 VALUES (:maAnh, :maSP, :duongDan, :moTa)'
+            );
+            $them->execute([
+                'maAnh' => $maAnh,
+                'maSP' => $maSP,
+                'duongDan' => $duongDan,
+                'moTa' => $moTa,
+            ]);
+            $this->database->commit();
+
+            return [
+                'MaAnh' => $maAnh,
+                'MaSP' => $maSP,
+                'DuongDan' => $duongDan,
+                'DuongDanCu' => '',
+            ];
+        } catch (Throwable $loi) {
+            if ($this->database->inTransaction()) {
+                $this->database->rollBack();
+            }
+            throw $loi;
+        }
+    }
+
+    public function timMaNhaCungCapTheoMa(string $maNCC): ?string
+    {
+        $cauTruyVan = $this->database->prepare(
+            'SELECT MaNCC
+             FROM ncc
+             WHERE MaNCC = :maNCC
+             LIMIT 1'
+        );
+        $cauTruyVan->execute(['maNCC' => $maNCC]);
+        $ketQua = $cauTruyVan->fetchColumn();
+
+        return $ketQua === false ? null : (string) $ketQua;
+    }
+
     public function timMaNhaCungCapTheoTen(string $tenNCC): ?string
     {
         $cauTruyVan = $this->database->prepare(

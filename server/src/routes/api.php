@@ -561,7 +561,72 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
     return;
 }
 
+// ---------- Nhà cung cấp (nhân viên & admin) ----------
+if ($duongDan === '/api/nha-cung-cap/ma-goi-y') {
+    if ($phuongThuc !== 'GET') {
+        $tuChoiPhuongThuc('GET');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.them')) {
+        return;
+    }
+
+    $taoDieuKhienSanPham()->goiYMaNhaCungCap();
+    return;
+}
+
+if ($duongDan === '/api/nha-cung-cap') {
+    if ($phuongThuc === 'GET') {
+        if (!Auth::yeuCauMotTrongCacQuyen(['nha_cung_cap.xem', 'san_pham.them', 'san_pham.sua', 'quan_tri.xem'])) {
+            return;
+        }
+        $taoDieuKhienSanPham()->hienThiDanhSachNhaCungCap();
+        return;
+    }
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('GET, POST');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.them') || !Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienSanPham()->taoNhaCungCap($duLieu);
+    }
+    return;
+}
+
+if (preg_match('#^/api/nha-cung-cap/([^/]+)$#D', $duongDan, $khop) === 1) {
+    if (!in_array($phuongThuc, ['PUT', 'PATCH'], true)) {
+        $tuChoiPhuongThuc('PUT, PATCH');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.sua') || !Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienSanPham()->capNhatNhaCungCap(rawurldecode($khop[1]), $duLieu);
+    }
+    return;
+}
+
 // ---------- Sản phẩm ----------
+if ($duongDan === '/api/san-pham/ma-goi-y') {
+    if ($phuongThuc !== 'GET') {
+        $tuChoiPhuongThuc('GET');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('san_pham.them')) {
+        return;
+    }
+
+    $taoDieuKhienSanPham()->goiYMaSanPham();
+    return;
+}
 if ($duongDan === '/api/san-pham') {
     if ($phuongThuc === 'GET') {
         // Chỉ nhân viên/admin mới được xem cả sản phẩm đã ẩn (?tatca=1).
@@ -589,11 +654,18 @@ if (preg_match('#^/api/san-pham/([^/]+)(/hinh-anh|/an|/khoi-phuc)?$#D', $duongDa
     $hauTo = $khop[2] ?? '';
 
     if ($hauTo === '/hinh-anh') {
-        if ($phuongThuc !== 'GET') {
-            $tuChoiPhuongThuc('GET');
+        if ($phuongThuc === 'GET') {
+            $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
             return;
         }
-        $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
+        if ($phuongThuc !== 'POST') {
+            $tuChoiPhuongThuc('GET, POST');
+            return;
+        }
+        if (!Auth::yeuCauMotTrongCacQuyen(['san_pham.them', 'san_pham.sua']) || !Auth::kiemTraTokenCsrf()) {
+            return;
+        }
+        $taoDieuKhienSanPham()->taiLenHinhAnh($maSP, $_FILES['anh'] ?? null);
         return;
     }
 
