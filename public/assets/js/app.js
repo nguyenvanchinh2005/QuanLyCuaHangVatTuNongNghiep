@@ -2,6 +2,34 @@ const KHOA_YEU_THICH = "vuon_pho_yeu_thich_v1";
 const KHOA_TAI_KHOAN_GAN_NHAT = "vuon_pho_tai_khoan_gan_nhat_v1";
 const TIEN_TO_KHOA_GIO_HANG = "vuon_pho_gio_hang_v1_";
 let duLieuLuu = null;
+let danhSachGoiYCaNhan = [];
+let loiTaiGoiYCaNhan = false;
+
+function apDungGiaoDien(giaoDien) {
+  const dangSang = giaoDien === "light";
+  document.documentElement.dataset.theme = giaoDien;
+  document.documentElement.classList.toggle("dark", !dangSang);
+  document.body.dataset.theme = giaoDien;
+  document.querySelectorAll("[data-doi-giao-dien]").forEach((nut) => {
+    const icon = nut.querySelector(".material-symbols-outlined");
+    const nhan = dangSang ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng";
+    if (icon) icon.textContent = dangSang ? "dark_mode" : "light_mode";
+    nut.setAttribute("aria-label", nhan);
+    nut.setAttribute("aria-pressed", dangSang ? "true" : "false");
+    const sr = nut.querySelector(".sr-only");
+    if (sr) sr.textContent = dangSang ? "Giao diện tối" : "Giao diện sáng";
+  });
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dangSang ? "#f6f7f3" : "#0c1512");
+}
+
+document.querySelectorAll("[data-doi-giao-dien]").forEach((nut) => {
+  nut.addEventListener("click", () => {
+    const tiepTheo = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("vuon_pho_theme", tiepTheo); } catch {}
+    apDungGiaoDien(tiepTheo);
+  });
+});
+apDungGiaoDien(document.documentElement.dataset.theme || "dark");
 
 // ============================================================================
 // LUỒNG QUẢN LÝ LƯU TRỮ GIỎ HÀNG THEO TÀI KHOẢN (KHÔNG DÙNG SQL)
@@ -56,6 +84,17 @@ function luuGioHangVaoStorage() {
 
 // 5. Đồng bộ giỏ hàng khi người dùng đăng nhập (gộp giỏ hàng khách vào tài khoản)
 function dongBoGioHangKhiDangNhap(taiKhoanMoi) {
+  // Tài khoản không có quyền giỏ hàng (nhân viên/admin): không gộp, giữ nguyên giỏ khách.
+  if (
+    !(
+      Array.isArray(taiKhoanMoi?.quyen) &&
+      taiKhoanMoi.quyen.includes("gio_hang.dung")
+    )
+  ) {
+    duLieuLuu.gioHang = [];
+    capNhatHienThiGioHang();
+    return;
+  }
   const khoaKhach = `${TIEN_TO_KHOA_GIO_HANG}khach`;
   const gioHangKhach = docGioHangTuStorage(khoaKhach);
 
@@ -157,6 +196,7 @@ let trangSanPham = 1;
 let danhMucDangMo = "Mẫu Chậu Mới 2026";
 let menuDanhMucDangMo = false;
 let urlAnhCayXemTruoc = null;
+let tepAnhCayDaChon = null;
 let boDemGuiOtp = null;
 const danhSachDanhMuc = [
   {
@@ -402,7 +442,9 @@ async function goiApi(duongDan, tuyChon = {}) {
   }
   if (!phanHoi.ok) {
     throw new Error(
-      duLieu?.error?.message || `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
+      duLieu?.error?.message ||
+      duLieu?.thongBao ||
+      `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
     );
   }
   return duLieu;
@@ -427,6 +469,11 @@ function capNhatGiaoDienTaiKhoan() {
   document.querySelectorAll('[data-xem="quan-tri"]').forEach((nut) => {
     nut.hidden = !laQuanTri;
     nut.classList.toggle("an", !laQuanTri);
+  });
+  // Ẩn nút giỏ hàng với tài khoản đã đăng nhập nhưng không có quyền gio_hang.dung.
+  const duocDungGio = !taiKhoan || coQuyenUI("gio_hang.dung");
+  document.querySelectorAll("#nutMoGio, #nutGioDiDong").forEach((nut) => {
+    nut.style.display = duocDungGio ? "" : "none";
   });
   const tenAdmin = document.getElementById("adminTaiKhoanTen");
   if (tenAdmin)
@@ -540,6 +587,110 @@ function hienThongBao(noiDung) {
   henThongBao = setTimeout(() => oThongBao.classList.remove("dang-hien"), 3000);
 }
 
+function xuLyKetQuaVNPay(ketQua) {
+  const trangThai = ketQua?.trangThai;
+
+  // Không có kết quả thanh toán thì không xử lý
+  if (!trangThai) return;
+
+  // Dọn URL để F5 không hiện lại thông báo
+  window.history.replaceState({}, "", window.location.pathname);
+
+  const maDon = ketQua.maHD ? ` #${ketQua.maHD}` : "";
+  const thongBao = {
+    success: `Thanh toán VNPay thành công! Đơn hàng${maDon} đã được ghi nhận thanh toán.`,
+    pending: `Giao dịch của đơn hàng${maDon} chưa có kết quả cuối cùng. Vui lòng kiểm tra lại sau ít phút.`,
+    failed: `Thanh toán VNPay thất bại. Đơn hàng${maDon} vẫn được lưu, bạn có thể bấm "Thanh toán lại".`,
+    cancelled: `Bạn đã hủy thanh toán VNPay. Đơn hàng${maDon} vẫn được lưu, bạn có thể bấm "Thanh toán lại".`,
+    invalid: "Không thể xác thực kết quả thanh toán VNPay. Vui lòng kiểm tra lại giao dịch.",
+  };
+
+  // Chuyển sang lịch sử đơn hàng (chuyenTrang đã tự tải đơn hàng)
+  chuyenTrang("don-hang");
+  void taiDonHang(true);
+
+  hienThongBao(thongBao[trangThai] || "Không xác định được kết quả thanh toán.");
+}
+
+function veBannerGoiYCaNhan() {
+  const cacSanPham = danhSachGoiYCaNhan
+    .map((goiY) =>
+      duLieuLuu.sanPham.find((sanPham) => sanPham.MaSP === goiY.MaSP),
+    )
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const noiDung = cacSanPham.length
+    ? `<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">${cacSanPham
+        .map(
+          (sanPham) => `
+            <button type="button" data-chi-tiet="${thoatHTML(sanPham.MaSP)}" class="flex flex-col rounded-lg border border-[#3f493f] bg-[#0f1915] p-2.5 text-left transition-colors hover:border-emerald-500">
+              <div class="mb-2 flex aspect-square w-full items-center justify-center rounded bg-[#07100d] p-2">
+                ${sanPham.anh ? `<img src="${thoatHTML(sanPham.anh)}" alt="" class="h-full w-full object-contain" loading="lazy">` : `<span class="text-emerald-400">${taoIcon(iconTheoDanhMuc(sanPham))}</span>`}
+              </div>
+              <strong class="line-clamp-2 min-h-8 text-xs font-semibold text-gray-100">${thoatHTML(sanPham.TenSP)}</strong>
+              <span class="mt-1 text-xs font-extrabold text-emerald-300">${dinhDangTien(sanPham.Giaban)}</span>
+            </button>
+          `,
+        )
+        .join("")}</div>`
+    : `<p class="rounded-lg border border-dashed border-[#3f493f] bg-[#0f1915] p-5 text-center text-xs text-gray-400">${loiTaiGoiYCaNhan ? "Chưa tải được gợi ý cá nhân." : "Hãy xem một vài sản phẩm để tạo gợi ý dành riêng cho bạn."}</p>`;
+
+  return `<section class="st-recommendations rounded-xl border border-emerald-900/70 bg-gradient-to-r from-[#14241b] to-[#101915] p-4 sm:p-5" aria-labelledby="Gợi ý dành riêng cho bạn">
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <span class="text-[10.8px] font-bold uppercase tracking-wider text-emerald-400">Gợi ý dành riêng cho bạn</span>
+      </div>
+      <span class="text-[12px] text-gray-400">Dựa trên lịch sử xem của bạn</span>
+    </div>
+    ${noiDung}
+  </section>`;
+}
+
+async function taiGoiYCaNhan() {
+  try {
+    const phanHoi = await goiApi("/api/goi-y");
+    if (!Array.isArray(phanHoi?.data)) {
+      throw new TypeError("API gợi ý không trả về danh sách sản phẩm hợp lệ.");
+    }
+
+    danhSachGoiYCaNhan = phanHoi.data
+      .map((goiY) =>
+        duLieuLuu.sanPham.find((sanPham) => sanPham.MaSP === goiY.MaSP),
+      )
+      .filter(Boolean)
+      .slice(0, 4);
+    loiTaiGoiYCaNhan = false;
+  } catch (loi) {
+    danhSachGoiYCaNhan = [];
+    loiTaiGoiYCaNhan = true;
+    console.error("Không thể tải gợi ý sản phẩm cá nhân.", loi);
+  }
+
+  if (trangHienTai === "cua-hang" && !dangTaiSanPham) {
+    veCuaHang();
+    veIcon();
+  }
+}
+
+async function ghiNhanLuotXemVaTaiGoiY(maSanPham) {
+  try {
+    const phanHoi = await goiApi("/api/tuong-tac", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ MaSP: maSanPham }),
+    });
+    if (phanHoi?.data?.ghiNhan !== true) {
+      throw new Error("Máy chủ không ghi nhận được lượt xem sản phẩm.");
+    }
+  } catch (loi) {
+    console.error("Không thể ghi nhận lượt xem sản phẩm.", loi);
+    return;
+  }
+
+  await taiGoiYCaNhan();
+}
+
 async function taiSanPham() {
   try {
     const duongDanApi =
@@ -559,6 +710,9 @@ async function taiSanPham() {
     dangTaiSanPham = false;
     if (trangHienTai === "cua-hang" || trangHienTai === "quan-tri" || trangHienTai === "gio-hang") veTrang();
     veGioHang();
+  }
+  if (!loiTaiSanPham && trangHienTai === "cua-hang") {
+    void taiGoiYCaNhan();
   }
 }
 
@@ -592,7 +746,7 @@ async function taiDonHang(lamMoi = false) {
   if (
     dangTaiDonHang ||
     (!lamMoi && daTaiDonHang) ||
-    duLieuLuu.taiKhoan?.vaiTro !== "khach_hang"
+    !coQuyenUI("don_hang.xem_cua_minh")
   ) {
     return;
   }
@@ -792,14 +946,14 @@ function veSanPham(sanPham) {
   return `<article class="group flex flex-col rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5 transition-all duration-200 hover:border-emerald-400" data-chi-tiet="${maSP}">
     <div class="group relative mb-3 flex aspect-square items-center justify-center overflow-hidden rounded border border-[#3f493f]/30 bg-[#07100d] p-3">
       ${sanPham.anh ? `<img class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" data-ma-san-pham="${maSP}" alt="${tenSP}" src="${thoatHTML(sanPham.anh)}" loading="lazy" decoding="async">` : `<div class="flex flex-col items-center gap-2 text-center text-emerald-400">${taoIcon(iconTheoDanhMuc(sanPham), "text-5xl")}<span class="text-[12px] text-gray-500">Chưa có ảnh sản phẩm</span></div>`}
-      <span class="absolute left-2 top-2 rounded bg-amber-600 px-2 py-1 text-[10.8px] font-bold uppercase text-white">${thoatHTML(sanPham.DviTinh)}</span>
-      <button class="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-[#3f493f]/60 bg-[#07100d]/80 transition-colors hover:text-red-300 ${dangThich ? "border-red-500/60 bg-red-950/70 text-red-400" : "text-gray-300"}" data-thich="${maSP}" aria-label="${dangThich ? "Bỏ yêu thích" : "Thêm yêu thích"}">${taoIcon("heart")}</button>
+      <span class="nhan-san-pham absolute left-2 top-2 rounded bg-amber-600 px-2 py-1 text-[10.8px] font-bold uppercase text-white">${thoatHTML(sanPham.DviTinh)}</span>
+      <button class="nut-yeu-thich absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-[#3f493f]/60 bg-[#07100d]/80 transition-colors hover:text-red-300 ${dangThich ? "da-thich border-red-500/60 bg-red-950/70 text-red-400" : "text-gray-300"}" data-thich="${maSP}" aria-label="${dangThich ? "Bỏ yêu thích" : "Thêm yêu thích"}">${taoIcon("heart")}</button>
     </div>
     <div class="flex flex-1 flex-col">
       <span class="mb-1 text-[10.8px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(sanPham.TenNCC || "Vườn Phố")}</span>
       <h3 class="mb-2 line-clamp-2 min-h-10 text-sm font-bold leading-5 text-gray-100">${tenHienThi}</h3>
       <div class="mb-3 flex items-center justify-between gap-2 text-[12px] text-gray-400"><span>${soLuong > 0 ? `Còn ${thoatHTML(sanPham.Soluong)} ${thoatHTML(sanPham.DviTinh)}` : "Tạm hết hàng"}</span><span class="flex items-center gap-1 text-amber-300"><span class="material-symbols-outlined text-sm">verified</span>Thông tin rõ ràng</span></div>
-      <div class="mt-auto flex items-center justify-between gap-2 border-t border-[#26352d] pt-3"><strong class="text-base font-extrabold text-emerald-300">${dinhDangTien(sanPham.Giaban)}</strong><button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-emerald-700 bg-emerald-700 text-white transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40" data-them-gio="${maSP}" aria-label="Thêm ${tenSP} vào giỏ" ${soLuong <= 0 ? "disabled" : ""}>${taoIcon("plus")}</button></div>
+      <div class="st-product-card-footer mt-auto flex items-center justify-between gap-2 border-t border-[#26352d] pt-3"><strong class="text-base font-extrabold text-emerald-300">${dinhDangTien(sanPham.Giaban)}</strong><button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-emerald-700 bg-emerald-700 text-white transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40" data-them-gio="${maSP}" aria-label="Thêm ${tenSP} vào giỏ" ${soLuong <= 0 ? "disabled" : ""}>${taoIcon("plus")}</button></div>
     </div>
   </article>`;
 }
@@ -1014,21 +1168,27 @@ function veCuaHang() {
 
   const phanGioiThieuDauTrang = !dangLoc
     ? `
-      <section class="relative flex min-h-[380px] items-center overflow-hidden rounded-lg border border-[#3f493f] bg-gradient-to-r from-[#072416] via-[#0d3420] to-[#0a2318]">
-        <img class="absolute inset-0 h-full w-full object-cover object-right opacity-40 mix-blend-luminosity" alt="" aria-hidden="true" src="https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1400&q=85">
-        <div class="absolute inset-0 bg-gradient-to-r from-[#07100d] via-[#07100d]/90 to-transparent"></div>
-        <div class="relative z-10 flex max-w-2xl flex-col justify-between p-6 sm:p-10 lg:p-12"><div><span class="mb-4 inline-flex items-center gap-2 rounded border border-emerald-400/30 bg-emerald-800/40 px-3 py-1 text-[12px] font-bold text-emerald-300">${taoIcon("sprout", "text-amber-400")} CHĂM VƯỜN THEO MÙA</span><h1 class="mb-4 text-3xl font-extrabold leading-tight tracking-tight text-white md:text-4xl lg:text-5xl">Vườn khỏe bắt đầu từ lựa chọn đúng.</h1><p class="mb-6 max-w-xl text-sm leading-6 text-gray-300 md:text-base">Vật tư trồng trọt được chọn lọc cùng cẩm nang chăm cây dễ hiểu cho từng khu vườn ban công và sân thượng.</p></div><div class="flex flex-wrap gap-3"><button class="flex items-center gap-2 rounded-lg bg-amber-400 px-5 py-3 text-xs font-bold text-amber-950 shadow-md transition-all hover:bg-amber-300" data-xuong="sanPhamNoiBat">Khám phá sản phẩm ${taoIcon("arrow-right")}</button><button class="flex items-center gap-2 rounded-lg border border-[#3f493f] bg-[#232c29]/80 px-5 py-3 text-xs font-semibold text-gray-100 transition-colors hover:bg-[#2d3733]" data-xem="cam-nang">${taoIcon("scan-line", "text-emerald-300")} Cẩm nang bệnh cây</button></div><div class="mt-6 flex items-center gap-2 text-[10.8px] font-bold uppercase tracking-wider text-gray-400">${taoIcon("shield-check", "text-emerald-400")} Thông tin sản phẩm được hiển thị rõ ràng</div></div>
+      <section class="st-store-hero relative flex min-h-[380px] items-center overflow-hidden rounded-lg">
+        <img class="st-store-hero__image absolute inset-0 h-full w-full object-cover" alt="Bao đất hữu cơ đa dụng dùng cho cây trồng" src="/images/products/SP001_1.jpg">
+        <div class="st-store-hero__shade absolute inset-0"></div>
+        <div class="st-store-hero__content relative z-10 flex max-w-2xl flex-col justify-between p-6 sm:p-10 lg:p-12"><div><span class="st-store-hero__eyebrow mb-4 inline-flex items-center gap-2 rounded px-3 py-1 text-[12px] font-bold">${taoIcon("sprout", "text-amber-400")} ĐẤT HỮU CƠ · VẬT TƯ CHỌN LỌC</span><h1 class="mb-4 text-3xl font-extrabold leading-tight tracking-tight md:text-4xl lg:text-5xl">Bắt đầu khu vườn khỏe từ đất tốt.</h1><p class="mb-6 max-w-xl text-sm leading-6 md:text-base">Đất hữu cơ và vật tư làm vườn được chọn lọc cho chậu cây ban công, sân thượng và vườn nhà.</p></div><div class="flex flex-wrap gap-3"><button class="st-store-hero__primary flex items-center gap-2 rounded-lg px-5 py-3 text-xs font-bold shadow-md transition-all" data-xuong="sanPhamNoiBat">Khám phá sản phẩm ${taoIcon("arrow-right")}</button><button class="st-store-hero__secondary flex items-center gap-2 rounded-lg px-5 py-3 text-xs font-semibold transition-colors" data-xem="cam-nang">${taoIcon("book-open-text")} Cẩm nang chăm cây</button></div><div class="st-store-hero__proof mt-6 flex items-center gap-2 text-[10.8px] font-bold uppercase tracking-wider">${taoIcon("badge-check")} Thông tin sản phẩm rõ ràng</div></div>
       </section>
+      ${veBannerGoiYCaNhan()}
       <section class="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Tiện ích cửa hàng">
         <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-emerald-400">${taoIcon("truck", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Giao hàng toàn quốc</h2><p class="text-[12px] text-gray-400">Theo dõi đơn hàng tiện lợi</p></div></article>
         <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-emerald-400">${taoIcon("badge-check", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Vật tư rõ nguồn gốc</h2><p class="text-[12px] text-gray-400">Thông tin dễ tra cứu</p></div></article>
-        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-amber-300">${taoIcon("book-open-text", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Cẩm nang chăm cây</h2><p class="text-[12px] text-gray-400">Thông tin tham khảo</p></div></article>
         <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-emerald-300">${taoIcon("camera", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Hỗ trợ xem ảnh cây</h2><p class="text-[12px] text-gray-400">Xem trước ngay trên thiết bị</p></div></article>
+        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-emerald-300">${taoIcon("shield-check", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Cam kết chất lượng</h2><p class="text-[12px] text-gray-400">Kiểm tra kỹ trước khi giao</p></div></article>
+        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-amber-300">${taoIcon("book-open-text", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Cẩm nang chăm cây</h2><p class="text-[12px] text-gray-400">Thông tin tham khảo</p></div></article>
+        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-amber-300">${taoIcon("headset", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Tư vấn kỹ thuật</h2><p class="text-[12px] text-gray-400">Hỗ trợ lựa chọn vật tư phù hợp</p></div></article>
+        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-amber-300">${taoIcon("refresh-ccw", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Chính sách đổi trả</h2><p class="text-[12px] text-gray-400">Hỗ trợ đổi trả theo quy định</p></div></article>
+        <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded bg-[#232c29] text-amber-300">${taoIcon("wallet", "text-xl")}</span><div><h2 class="text-xs font-bold text-gray-100">Thanh toán linh hoạt</h2><p class="text-[12px] text-gray-400">Đa dạng phương thức thanh toán</p></div></article>
       </section>
   `
     : "";
 
   oNoiDung.innerHTML = `<div class="mx-auto grid w-full max-w-7xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6 lg:px-8">
+    ${cacNhanDangLoc.length ? `<div class="col-span-full -mb-2"><button type="button" class="text-[13.2px] font-semibold text-emerald-300 hover:underline" data-xoa-bo-loc>← Quay lại trang chủ / Xóa bộ lọc</button></div>` : ""}
     <aside class="store-category-sticky h-fit overflow-hidden rounded-lg border border-[#3f493f] bg-[#141d1a]" data-cua-hang-danh-muc aria-label="Lọc sản phẩm theo danh mục">
       <div class="flex items-center justify-between border-b border-emerald-800 bg-emerald-700 px-3 py-3"><h2 class="flex items-center gap-2 text-xs font-extrabold tracking-tight text-white"><span class="material-symbols-outlined text-lg">menu</span>DANH MỤC SẢN PHẨM</h2><span class="rounded border border-white/20 bg-emerald-900/50 px-2 py-1 text-[10.8px] font-bold text-emerald-50">${danhMucPhoBien.length} MỤC</span></div>
       <div class="border-b border-[#3f493f]/40 bg-[#141d1a]/60 px-4 py-2 text-[12px] uppercase tracking-wider text-gray-500">Vật tư nông nghiệp đô thị</div>
@@ -1049,7 +1209,7 @@ function veCuaHang() {
         <div class="flex flex-col justify-between gap-3 border-b border-[#3f493f]/60 pb-3 sm:flex-row sm:items-center">
           <div>
             <h2 id="tieuDeSanPham" class="flex flex-wrap items-center gap-2 text-lg font-bold text-white">${tieuDeKhuVucSanPham}<span class="text-[13.2px] font-normal text-gray-500">${ketQuaSanPham.length} sản phẩm phù hợp</span></h2>
-            ${cacNhanDangLoc.length ? `<p class="mt-1 text-[12px] text-gray-400">${cacNhanDangLoc.join(" · ")} <button class="ml-2 font-semibold text-emerald-300 hover:underline" data-xoa-bo-loc>← Quay lại trang chủ / Xóa bộ lọc</button></p>` : ""}
+            ${cacNhanDangLoc.length ? `<p class="mt-1 text-[12px] text-gray-400">${cacNhanDangLoc.join(" · ")}</p>` : ""}
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="nutLocYeuThich" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${boLocHienTai.chiYeuThich ? "border-red-500/60 bg-red-950/60 text-red-200" : "border-[#3f493f] bg-[#141d1a] text-gray-300 hover:border-emerald-500"}">
@@ -1091,7 +1251,7 @@ function veCuaHang() {
 
             <div class="flex flex-col justify-between gap-2 pt-1">
               <label class="flex cursor-pointer items-center gap-2 text-xs text-gray-300">
-                <input id="locChiConHangCuaHang" type="checkbox" class="h-4 w-4 rounded accent-emerald-500" ${boLocHienTai.chiConHang ? "checked" : ""}>
+                <input id="locChiConHangCuaHang" type="checkbox" class="h-4 w-4 rounded accent-emerald-500" style="min-height:0" ${boLocHienTai.chiConHang ? "checked" : ""}>
                 <span>Chỉ hiện sản phẩm còn hàng</span>
               </label>
               <div class="flex items-center gap-2">
@@ -1120,7 +1280,7 @@ function vePhanTrangSanPham(tongSanPham, tongSoTrang, viTriBatDau) {
   );
   return `<nav class="flex flex-col items-center justify-between gap-3 border-t border-[#3f493f]/60 pt-4 sm:flex-row" aria-label="Phân trang sản phẩm">
     <span class="text-[13.2px] text-gray-500">Hiển thị ${viTriBatDau + 1}–${Math.min(viTriBatDau + soSanPhamMoiTrang, tongSanPham)} trong ${tongSanPham} sản phẩm</span>
-    <div class="flex items-center gap-1">
+    <div class="st-pagination-controls flex items-center gap-1">
       <button class="flex min-h-9 items-center gap-1 rounded-lg border border-[#3f493f] px-3 text-xs text-gray-300 hover:border-emerald-500 hover:text-emerald-300 disabled:opacity-40" data-trang-san-pham="${trangSanPham - 1}" aria-label="Trang trước" ${trangSanPham === 1 ? "disabled" : ""}>${taoIcon("chevron-left")} Trước</button>
       ${trang.map((soTrang) => `<button class="grid h-9 min-w-9 place-items-center rounded-lg border text-xs ${soTrang === trangSanPham ? "border-emerald-600 bg-emerald-700 text-white" : "border-[#3f493f] text-gray-300 hover:border-emerald-500 hover:text-emerald-300"}" data-trang-san-pham="${soTrang}" aria-label="Trang ${soTrang}" ${soTrang === trangSanPham ? 'aria-current="page"' : ""}>${soTrang}</button>`).join("")}
       <button class="flex min-h-9 items-center gap-1 rounded-lg border border-[#3f493f] px-3 text-xs text-gray-300 hover:border-emerald-500 hover:text-emerald-300 disabled:opacity-40" data-trang-san-pham="${trangSanPham + 1}" aria-label="Trang sau" ${trangSanPham === tongSoTrang ? "disabled" : ""}>Sau ${taoIcon("chevron-right")}</button>
@@ -1137,35 +1297,13 @@ function duaSanPhamLenDau() {
 function veCamNang() {
   const baiViet = duLieuLuu.benhCay;
   oNoiDung.innerHTML = `<div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-    <nav class="flex flex-wrap items-center gap-2 text-xs text-gray-500" aria-label="Breadcrumb"><button class="text-gray-400 hover:text-emerald-300" data-xem="cua-hang">Cửa hàng</button><span>/</span><span>Chăm sóc cây trồng</span><span>/</span><span class="text-gray-200">Cẩm nang bệnh cây</span></nav>
-    <header class="flex flex-col justify-between gap-4 border-b border-[#3f493f]/60 pb-5 md:flex-row md:items-end"><div><span class="mb-2 inline-flex items-center gap-2 rounded border border-amber-700/40 bg-[#232c29] px-2.5 py-1 text-[12px] font-bold uppercase tracking-wider text-amber-300"><span class="material-symbols-outlined text-lg">psychiatry</span>Thư viện chăm sóc cây</span><h1 class="text-3xl font-extrabold tracking-tight text-white md:text-4xl">Cẩm nang bệnh cây</h1><p class="mt-2 max-w-3xl text-sm leading-6 text-gray-400">Tra cứu nội dung hiện có và tải ảnh lên để xem trước trên thiết bị. Chẩn đoán tự động chưa được kết nối.</p></div><span class="inline-flex items-center gap-2 self-start rounded-full border border-amber-700/50 bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-300 md:self-auto"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Dịch vụ AI chưa khả dụng</span></header>
-    <section class="grid items-start gap-5 lg:grid-cols-12" aria-label="Tải ảnh cây và hướng dẫn">
-      <div class="flex flex-col gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 sm:p-5 lg:col-span-7"><div class="flex items-start justify-between gap-3 border-b border-[#3f493f]/60 pb-3"><div><h2 class="flex items-center gap-2 text-base font-bold text-white"><span class="material-symbols-outlined text-emerald-400">photo_camera</span>Ảnh cây trồng cần quan sát</h2><p class="mt-1 text-xs text-gray-400">Chọn ảnh rõ vùng lá hoặc thân cần xem.</p></div><span class="rounded border border-amber-800/50 bg-amber-950/30 px-2 py-1 text-[12px] font-mono font-semibold text-amber-300">AI: CHƯA KẾT NỐI</span></div>
-        <div class="relative grid min-h-[300px] place-items-center overflow-hidden rounded-lg border border-dashed border-[#516258] bg-[#07100d] p-5 text-center" id="vungTaiAnh"><div class="w-full" id="noiDungTaiAnh"><span class="material-symbols-outlined mb-3 text-4xl text-emerald-400">add_a_photo</span><strong class="block text-base text-white">Chụp hoặc tải ảnh cây lên</strong><p class="mx-auto mt-2 max-w-md text-xs leading-5 text-gray-400">JPG, PNG hoặc WEBP. Ảnh chỉ được xem trước trên thiết bị này và không gửi đi phân tích.</p><label class="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-600" for="tepAnhCay"><span class="material-symbols-outlined">upload</span>Chọn ảnh</label><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn hoặc chụp ảnh cây"></div></div>
-        <p class="flex items-start gap-2 border-t border-[#3f493f]/50 pt-3 text-[13.2px] leading-5 text-gray-400"><span class="material-symbols-outlined text-base text-amber-300">info</span>Không thể xác định bệnh qua ảnh ở trang này. Nếu cần xử lý, hãy tham khảo chuyên gia và tuân thủ hướng dẫn trên nhãn sản phẩm.</p>
+    <nav class="flex flex-wrap items-center gap-2 text-xs text-gray-500" aria-label="Breadcrumb"><button class="text-gray-400 hover:text-emerald-300" data-xem="cua-hang">Cửa hàng</button><span>/</span><span>Chăm sóc cây trồng</span><span>/</span><span class="text-gray-200">Gợi ý thuốc cho cây quả</span></nav>
+    <header class="flex flex-col justify-between gap-4 border-b border-[#3f493f]/60 pb-5 md:flex-row md:items-end"><div><span class="mb-2 inline-flex items-center gap-2 rounded border border-amber-700/40 bg-[#232c29] px-2.5 py-1 text-[12px] font-bold uppercase tracking-wider text-amber-300"><span class="material-symbols-outlined text-lg">psychiatry</span>Thư viện chăm sóc cây</span><h1 class="text-3xl font-extrabold tracking-tight text-white md:text-4xl">Cẩm nang bệnh cây</h1><p class="mt-2 max-w-3xl text-sm leading-6 text-gray-400">Tải ảnh và mô tả triệu chứng để nhận gợi ý xử lý tham khảo.</p></div></header>
+    <section class="grid items-start gap-5" aria-label="Tải ảnh cây lên">
+      <div class="flex flex-col gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 sm:p-5"><div class="flex items-start justify-between gap-3 border-b border-[#3f493f]/60 pb-3"><div><h2 class="flex items-center gap-2 text-base font-bold text-white"><span class="material-symbols-outlined text-emerald-400">photo_camera</span>Ảnh cây trồng cần quan sát</h2><p class="mt-1 text-xs text-gray-400">Chọn ảnh rõ vùng cây bị bệnh cần xem.</p></div></div>
+        <div class="relative grid min-h-[300px] place-items-center overflow-hidden rounded-lg border border-dashed border-[#516258] bg-[#07100d] p-5 text-center" id="vungTaiAnh"><div class="w-full" id="noiDungTaiAnh"><span class="material-symbols-outlined mb-3 text-4xl text-emerald-400">add_a_photo</span><strong class="block text-base text-white">Chụp hoặc tải ảnh cây lên</strong><p class="mx-auto mt-2 max-w-md text-xs leading-5 text-gray-400">JPG, PNG hoặc WEBP. Ảnh được gửi đến AI để nhận diện và gợi ý sản phẩm phù hợp.</p><label class="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-600" for="tepAnhCay"><span class="material-symbols-outlined">upload</span>Chọn ảnh</label><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn hoặc chụp ảnh cây"></div></div>
+        <p class="flex items-start gap-2 border-t border-[#3f493f]/50 pt-3 text-[13.2px] leading-5 text-gray-400"><span class="material-symbols-outlined text-base text-amber-300">info</span>Gợi ý mang tính tham khảo, chúng tôi không chịu trách nhiệm pháp lý cho hậu quả xảy ra.</p>
       </div>
-      <aside class="flex flex-col gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-5 lg:col-span-5"><div><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-400">HƯỚNG DẪN THAM KHẢO</span><h2 class="mt-2 text-xl font-bold text-white">Quan sát trước, chọn giải pháp sau.</h2><p class="mt-2 text-sm leading-6 text-gray-400">Ghi lại biểu hiện, môi trường và thời điểm xuất hiện để trao đổi với người có chuyên môn tại địa phương.</p></div><ol class="space-y-3">${[
-        [
-          "01",
-          "Quan sát hai mặt lá",
-          "Ghi nhận màu sắc, hình dạng và vị trí biểu hiện.",
-        ],
-        [
-          "02",
-          "Kiểm tra điều kiện chăm sóc",
-          "Lưu ý cách tưới, ánh sáng, độ ẩm và thay đổi gần đây.",
-        ],
-        [
-          "03",
-          "Đối chiếu nguồn chuyên môn",
-          "Không dùng ảnh xem trước này làm căn cứ chẩn đoán hoặc phun thuốc.",
-        ],
-      ]
-        .map(
-          ([so, ten, moTa]) =>
-            `<li class="flex gap-3 rounded-lg border border-[#30453b] bg-[#101915] p-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-800/70 text-[12px] font-bold text-emerald-200">${so}</span><div><h3 class="text-xs font-bold text-gray-100">${ten}</h3><p class="mt-1 text-[13.2px] leading-5 text-gray-400">${moTa}</p></div></li>`,
-        )
-        .join("")}</ol></aside>
     </section>
     <section class="space-y-4"><div class="border-b border-[#3f493f]/60 pb-3"><h2 class="text-lg font-bold text-white">Thư viện cẩm nang tra cứu bệnh cây</h2><p class="mt-1 text-xs text-gray-400">Nội dung có trong hệ thống; không hiển thị kết quả chẩn đoán minh họa.</p></div>
       ${baiViet.length ? `<div class="grid gap-4 sm:grid-cols-2">${baiViet.map((bai) => `<article class="group grid grid-cols-[88px_minmax(0,1fr)] gap-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 transition-colors hover:border-emerald-700">${bai.anh ? `<img class="h-[88px] w-[88px] rounded-lg border border-[#3f493f] object-cover" src="${thoatHTML(bai.anh)}" alt="" loading="lazy">` : `<span class="grid h-[88px] w-[88px] place-items-center rounded-lg border border-[#3f493f] bg-[#101915] text-emerald-400"><span class="material-symbols-outlined text-3xl">eco</span></span>`}<div><span class="text-[10.8px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-1 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-1 line-clamp-3 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p><button class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200" data-doc-bai="${thoatHTML(bai.ma)}">Xem nội dung ${taoIcon("arrow-right")}</button></div></article>`).join("")}</div>` : `<div class="rounded-xl border border-dashed border-[#3f493f] bg-[#141d1a] p-10 text-center text-sm text-gray-400"><strong class="block text-white">Chưa có bài viết</strong><span class="mt-1 block">Nội dung sẽ hiển thị tại đây khi được cung cấp.</span></div>`}
@@ -1185,10 +1323,89 @@ function nhanTrangThaiDonHang(maTrangThai) {
   return nhan[maTrangThai] || "Chưa cập nhật";
 }
 
+function dinhDangNgayGio(ngayGio) {
+  const giaTri = String(ngayGio || "").trim();
+  if (!giaTri) return "Chưa ghi nhận";
+
+  const chiCoNgay = /^\d{4}-\d{2}-\d{2}$/.test(giaTri);
+  const phanNgay = chiCoNgay ? giaTri.split("-").map(Number) : null;
+  const ngay = chiCoNgay
+    ? new Date(phanNgay[0], phanNgay[1] - 1, phanNgay[2])
+    : new Date(giaTri.includes("T") ? giaTri : giaTri.replace(" ", "T"));
+  if (Number.isNaN(ngay.getTime())) return giaTri;
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short",
+    ...(chiCoNgay ? {} : { timeStyle: "short" }),
+  }).format(ngay);
+}
+
+function veNoiDungChiTietDonHang(donHang) {
+  const dongHang = Array.isArray(donHang.dongHang) ? donHang.dongHang : [];
+  const lichSu = Array.isArray(donHang.lichSuTrangThai)
+    ? donHang.lichSuTrangThai
+    : [];
+  const maHD = thoatHTML(donHang.MaHD || "");
+  const ngayLap = String(donHang.Ngaylap || "");
+
+  return `<div class="space-y-5">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 class="text-base font-bold text-white">Chi tiết đơn hàng #${maHD}</h3>
+        <p class="mt-1 text-sm text-gray-300">Ngày mua:
+          <time datetime="${thoatHTML(ngayLap)}">${thoatHTML(dinhDangNgayGio(ngayLap))}</time>
+        </p>
+      </div>
+      <p class="text-sm text-gray-300">Tổng tiền:
+        <strong class="text-base font-extrabold text-emerald-300">${dinhDangTien(donHang.tong || 0)}</strong>
+      </p>
+    </header>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(240px,1fr)]">
+      <section aria-label="Sản phẩm trong đơn hàng">
+        <h4 class="mb-3 text-sm font-bold text-white">Sản phẩm đã mua</h4>
+        ${dongHang.length
+          ? `<ul class="divide-y divide-[#3f493f]/60 rounded-lg border border-[#3f493f]/70">
+              ${dongHang.map((dong) => {
+                const tenSP = dong.TenSP || `Sản phẩm ${dong.MaSP || ""}`;
+                const anh = dong.anh
+                  ? `<img class="h-16 w-16 shrink-0 rounded-lg border border-[#3f493f]/70 object-cover" src="${thoatHTML(dong.anh)}" alt="" loading="lazy" decoding="async">`
+                  : `<span class="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-[#3f493f]/70 bg-[#18211e] text-emerald-300" aria-hidden="true">${taoIcon("package")}</span>`;
+                return `<li class="flex min-w-0 items-center gap-3 p-3 sm:gap-4">
+                  ${anh}
+                  <div class="min-w-0 flex-1">
+                    <strong class="block break-words text-sm text-white">${thoatHTML(tenSP)}</strong>
+                    <span class="mt-1 block text-xs text-gray-400">Mã: ${thoatHTML(dong.MaSP || "—")}${dong.DviTinh ? ` · ${thoatHTML(dong.DviTinh)}` : ""}</span>
+                    <span class="mt-1 block text-xs text-gray-300">${dinhDangTien(dong.GiaBan || 0)} × ${thoatHTML(dong.SlBan)}</span>
+                  </div>
+                  <strong class="shrink-0 text-right text-xs font-bold text-emerald-300">${dinhDangTien(dong.ThanhTien ?? dong.TongHD ?? 0)}</strong>
+                </li>`;
+              }).join("")}
+            </ul>`
+          : `<p class="rounded-lg border border-dashed border-[#3f493f] p-4 text-sm text-gray-400">Đơn hàng chưa có thông tin sản phẩm.</p>`}
+      </section>
+      <section aria-label="Lịch sử trạng thái đơn hàng">
+        <h4 class="mb-3 text-sm font-bold text-white">Lịch sử trạng thái</h4>
+        ${lichSu.length
+          ? `<ol class="space-y-0 border-l border-[#3f493f] pl-4">
+              ${lichSu.map((moc, viTri) => {
+                const thoiGian = String(moc.thoiGian || "");
+                return `<li class="relative pb-4 last:pb-0" data-order-status-item>
+                  <span class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ${viTri === lichSu.length - 1 ? "bg-emerald-400 ring-4 ring-emerald-950" : "bg-gray-500"}" aria-hidden="true"></span>
+                  <strong class="block text-sm text-gray-100">${thoatHTML(nhanTrangThaiDonHang(moc.trangThai))}</strong>
+                  <time class="mt-1 block text-xs text-gray-400" datetime="${thoatHTML(thoiGian)}">${thoatHTML(dinhDangNgayGio(thoiGian))}</time>
+                </li>`;
+              }).join("")}
+            </ol>`
+          : `<p class="rounded-lg border border-dashed border-[#3f493f] p-4 text-sm text-gray-400">Chưa có mốc trạng thái được ghi nhận.</p>`}
+        <p class="mt-3 text-xs leading-5 text-gray-500">Lịch sử gồm các lần cập nhật được hệ thống ghi nhận; một số đơn cũ có thể không có đủ thời điểm.</p>
+      </section>
+    </div>
+  </div>`;
+}
+
 function nhanPhuongThucThanhToan(maPhuongThuc) {
   return {
     cod: "Thanh toán khi nhận hàng",
-    bank_transfer: "Chuyển khoản thủ công",
+    vnpay: "Thanh toán trực tuyến qua VNPay",
   }[maPhuongThuc] || "Chưa có thông tin";
 }
 
@@ -1207,7 +1424,7 @@ function nhanTrangThaiThanhToan(maTrangThai) {
 // =============================================================================
 function veDonHang() {
   // 1. Kiểm tra trạng thái phiên và phân quyền
-  const laKhachHang = duLieuLuu.taiKhoan?.vaiTro === "khach_hang";
+  const laKhachHang = coQuyenUI("don_hang.xem_cua_minh");
   const chuaDangNhap = duLieuLuu.taiKhoan === null;
   const danhSach = laKhachHang ? duLieuLuu.donHang : [];
   
@@ -1247,7 +1464,43 @@ function veDonHang() {
                     ? "border-emerald-800 bg-emerald-950/40 text-emerald-300"
                     : "border-amber-800 bg-amber-950/40 text-amber-300";
                 const huongDan = don.thongTinChuyenKhoan;
-                return `<article class="overflow-hidden rounded-xl border border-[#3f493f] bg-[#141d1a]"><header class="flex flex-wrap items-center justify-between gap-3 border-b border-[#3f493f]/70 bg-[#18211e] px-4 py-3"><div class="flex flex-wrap items-center gap-x-4 gap-y-1"><span class="text-xs font-bold text-white">Đơn hàng #${thoatHTML(don.MaHD)}</span><span class="text-[13.2px] text-gray-400">${thoatHTML(don.Ngaylap || "Chưa có ngày")}</span></div><span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold ${mauTrangThai}"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>${nhanTrangThaiDonHang(don.trangThai)}</span></header><div class="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_220px]"><div class="divide-y divide-[#3f493f]/50">${(don.dongHang || []).map((dong) => `<div class="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"><span class="min-w-0 text-xs text-gray-200">${thoatHTML(dong.TenSP || dong.MaSP)} <small class="text-gray-500">× ${thoatHTML(dong.SlBan)}</small></span><strong class="shrink-0 text-xs text-gray-300">${dinhDangTien(dong.ThanhTien || dong.TongHD || 0)}</strong></div>`).join("")}</div><div class="flex flex-col justify-between gap-3 border-t border-[#3f493f]/60 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0"><div><span class="text-[12px] font-bold uppercase tracking-wider text-gray-500">Thanh toán</span><p class="mt-1 text-xs text-gray-300">${nhanPhuongThucThanhToan(don.phuongThuc)}</p><p class="mt-1 text-[12px] text-gray-400">${nhanTrangThaiThanhToan(don.trangThaiThanhToan)}</p>${don.diaChiGiao ? `<p class="mt-2 text-[12px] leading-4 text-gray-500">Nhận hàng: ${thoatHTML(don.diaChiGiao)}</p>` : ""}${huongDan ? `<div class="mt-3 rounded-lg border border-emerald-800/50 bg-emerald-950/20 p-3 text-[12px] text-gray-300"><strong class="block text-emerald-300">Thông tin chuyển khoản</strong><span class="mt-1 block">${thoatHTML(huongDan.nganHang)} · ${thoatHTML(huongDan.soTaiKhoan)}</span><span class="block">${thoatHTML(huongDan.chuTaiKhoan)}</span><span class="mt-1 block">Nội dung: <strong>${thoatHTML(huongDan.noiDung)}</strong></span></div>` : ""}</div><div class="flex items-end justify-between gap-2"><span class="text-[12px] text-gray-400">Tổng tiền hàng</span><strong class="text-sm font-extrabold text-emerald-300">${dinhDangTien(don.tong)}</strong></div></div></div></article>`;
+                const maHD = thoatHTML(don.MaHD);
+                return `<article data-order-card data-ma-don-hang="${maHD}" class="overflow-hidden rounded-xl border border-[#3f493f] bg-[#141d1a]">
+                  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[#3f493f]/70 bg-[#18211e] px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span class="text-xs font-bold text-white">Đơn hàng #${maHD}</span>
+                      <span class="text-[13.2px] text-gray-400">${thoatHTML(don.Ngaylap || "Chưa có ngày")}</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-bold ${mauTrangThai}">
+                      <span class="h-1.5 w-1.5 rounded-full bg-current"></span>${nhanTrangThaiDonHang(don.trangThai)}
+                    </span>
+                  </header>
+                  <div class="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                    <div class="divide-y divide-[#3f493f]/50">${(don.dongHang || []).map((dong) => `<div class="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"><span class="min-w-0 text-xs text-gray-200">${thoatHTML(dong.TenSP || dong.MaSP)} <small class="text-gray-500">× ${thoatHTML(dong.SlBan)}</small></span><strong class="shrink-0 text-xs text-gray-300">${dinhDangTien(dong.ThanhTien || dong.TongHD || 0)}</strong></div>`).join("")}</div>
+                    <div class="flex flex-col justify-between gap-3 border-t border-[#3f493f]/60 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+                      <div>
+                        <span class="text-[12px] font-bold uppercase tracking-wider text-gray-500">Thanh toán</span>
+                        <p class="mt-1 text-xs text-gray-300">${nhanPhuongThucThanhToan(don.phuongThuc)}</p>
+                        <p class="mt-1 text-[12px] text-gray-400">${nhanTrangThaiThanhToan(don.trangThaiThanhToan)}</p>
+                        ${don.phuongThuc === "vnpay" && don.trangThaiThanhToan === "cho_thanh_toan" && !["da_huy", "da_hoan_hang"].includes(don.trangThai) ? `<button type="button" class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-600" data-thanh-toan-lai="${maHD}">Thanh toán lại qua VNPay</button>` : ""}
+                        ${don.diaChiGiao ? `<p class="mt-2 text-[12px] leading-4 text-gray-500">Nhận hàng: ${thoatHTML(don.diaChiGiao)}</p>` : ""}
+                        ${huongDan ? `<div class="mt-3 rounded-lg border border-emerald-800/50 bg-emerald-950/20 p-3 text-[12px] text-gray-300"><strong class="block text-emerald-300">Thông tin chuyển khoản</strong><span class="mt-1 block">${thoatHTML(huongDan.nganHang)} · ${thoatHTML(huongDan.soTaiKhoan)}</span><span class="block">${thoatHTML(huongDan.chuTaiKhoan)}</span><span class="mt-1 block">Nội dung: <strong>${thoatHTML(huongDan.noiDung)}</strong></span></div>` : ""}
+                      </div>
+                      <div class="space-y-3">
+                        <div class="flex items-end justify-between gap-2">
+                          <span class="text-[12px] text-gray-400">Tổng tiền hàng</span>
+                          <strong class="text-sm font-extrabold text-emerald-300">${dinhDangTien(don.tong)}</strong>
+                        </div>
+                        <button type="button" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-700/70 px-3 text-sm font-bold text-emerald-300 hover:bg-emerald-950/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400" data-xem-chi-tiet-don-hang aria-expanded="false" aria-controls="chi-tiet-don-hang-${maHD}">
+                          <span class="material-symbols-outlined text-lg" aria-hidden="true">receipt_long</span>Xem chi tiết đơn hàng
+                        </button>
+                        ${(coTheHuy || dangGiao) ? `<button type="button" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-800/70 px-3 text-sm font-bold text-red-300 hover:bg-red-950/40 disabled:cursor-not-allowed disabled:opacity-50" data-huy-don-hang="${maHD}" ${coTheHuy ? "" : "disabled"}>Hủy đơn</button>` : ""}
+                        ${dangGiao ? '<p class="text-xs text-amber-300" role="status">Đơn đang giao không thể tự hủy.</p>' : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <section id="chi-tiet-don-hang-${maHD}" class="border-t border-[#3f493f]/70 p-4 sm:p-5" data-order-detail-panel aria-label="Chi tiết đơn hàng ${maHD}" aria-live="polite" hidden></section>
+                </article>`;
               })
               .join("")
           : `<div class="flex flex-col items-center rounded-xl border border-dashed border-[#3f493f] bg-[#141d1a] px-5 py-12 text-center"><span class="material-symbols-outlined text-4xl text-gray-500">package_2</span><strong class="mt-3 text-sm text-white">Bạn chưa có đơn hàng</strong><span class="mt-1 max-w-md text-xs leading-5 text-gray-400">Đơn hàng sẽ xuất hiện tại đây sau khi được tạo từ giỏ hàng.</span><button class="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#3f493f] px-4 text-xs font-semibold text-gray-200" data-xem="cua-hang">Tiếp tục mua sắm ${taoIcon("arrow-right")}</button></div>`;
@@ -1260,6 +1513,35 @@ function veDonHang() {
       <div class="space-y-4">${noiDungDonHang}</div>
     </section>
   </div>`;
+}
+
+async function taiChiTietDonHang(theDon) {
+  const maHD = theDon?.dataset.maDonHang;
+  const noiDung = theDon?.querySelector("[data-order-detail-panel]");
+  if (!maHD || !noiDung || noiDung.dataset.loading === "true") return;
+
+  noiDung.dataset.loading = "true";
+  noiDung.innerHTML = `<p class="text-sm text-gray-400" role="status">Đang tải chi tiết đơn hàng...</p>`;
+
+  try {
+    const phanHoi = await goiApi(`/api/don-hang/${encodeURIComponent(maHD)}`);
+    if (!phanHoi?.donHang) {
+      throw new Error("Máy chủ chưa trả về thông tin chi tiết đơn hàng.");
+    }
+
+    noiDung.innerHTML = veNoiDungChiTietDonHang(phanHoi.donHang);
+    noiDung.dataset.loaded = "true";
+    veIcon();
+  } catch (loi) {
+    console.error("Không thể tải chi tiết đơn hàng.", loi);
+    noiDung.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p class="text-sm text-red-300">Không thể tải chi tiết đơn hàng. ${thoatHTML(loi.message || "Vui lòng thử lại.")}</p>
+      <button type="button" class="inline-flex min-h-11 items-center rounded-lg border border-[#3f493f] px-3 text-sm font-semibold text-emerald-300 hover:bg-[#232c29] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400" data-thu-lai-chi-tiet-don-hang>Thử tải lại</button>
+    </div>`;
+    veIcon();
+  } finally {
+    delete noiDung.dataset.loading;
+  }
 }
 
 function veTaiKhoan() {
@@ -1443,7 +1725,11 @@ function veQuanTri() {
     </section>
     <section class="overflow-hidden rounded-xl border border-[#213831] bg-[#14201c]"><div class="border-b border-[#1f332c] p-5"><h2 class="text-base font-bold text-white">Quản lý đơn hàng &amp; Hóa đơn</h2><p class="mt-1 text-xs text-gray-400">Tra cứu hóa đơn đã được hệ thống ghi nhận.</p></div>
       <div class="grid gap-3 border-b border-[#1f332c] bg-[#101915] p-4 sm:grid-cols-[minmax(220px,1fr)_minmax(170px,.4fr)]"><label class="relative block"><span class="sr-only">Tìm hóa đơn</span><span class="material-symbols-outlined pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-base text-gray-500">search</span><input id="timHoaDonQuanTri" class="w-full rounded-lg border border-[#30453b] bg-[#0f1915] px-3 py-2 pl-9 text-xs text-gray-200 placeholder-gray-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" type="search" value="${thoatHTML(tuKhoaHoaDon)}" placeholder="Tìm mã hóa đơn, khách hàng..." aria-label="Tìm hóa đơn"></label><label class="text-[12px] font-semibold text-gray-400">Trạng thái<select class="mt-1.5 w-full rounded-lg border border-[#30453b] bg-[#0f1915] px-3 py-2 text-xs text-gray-200 focus:border-emerald-500 focus:outline-none" id="locTrangThaiHoaDon"><option value="">Tất cả (${duLieuQuanTri.donHang.length})</option>${[...new Set(duLieuQuanTri.donHang.map((d) => d.trangThai).filter(Boolean))].map((trangThai) => `<option value="${thoatHTML(trangThai)}" ${locTrangThaiHoaDon === trangThai ? "selected" : ""}>${nhanTrangThaiDonHang(trangThai)} (${duLieuQuanTri.donHang.filter((d) => d.trangThai === trangThai).length})</option>`).join("")}</select></label></div>
-      ${loiTaiDuLieuQuanTri ? `<p role="alert">Không thể tải hóa đơn từ MySQL. Kiểm tra API quản trị và cấu hình database.</p>` : dangTaiDuLieuQuanTri ? `<div class="st-empty">${taoIcon("loader-circle")}<strong>Đang tải hóa đơn</strong></div>` : veBangDonHang(duLieuQuanTri.donHang, duLieuLuu.taiKhoan?.vaiTro === "admin")}
+      ${loiTaiDuLieuQuanTri ? `<p role="alert">Không thể tải hóa đơn từ MySQL. Kiểm tra API quản trị và cấu hình database.</p>` : dangTaiDuLieuQuanTri ? `<div class="st-empty">${taoIcon("loader-circle")}<strong>Đang tải hóa đơn</strong></div>` : veBangDonHang(duLieuQuanTri.donHang, {
+        capNhat: coQuyenUI("don_hang.cap_nhat"),
+        xacNhanThanhToan: coQuyenUI("thanh_toan.xac_nhan"),
+        hoanTien: coQuyenUI("thanh_toan.hoan_tien"),
+      })}
     </section>`;
   if (tabQuanTri === "nguoi-dung")
     noiDungTab = `<section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1644,7 +1930,12 @@ function veBangSanPham(choPhepSua = false, quyen = {}) {
     .join("")}</tbody></table></div>`;
 }
 
-function veBangDonHang(danhSach, choPhepCapNhat = false) {
+function veBangDonHang(danhSach, quyen = {}) {
+  // Mỗi thao tác bật/tắt theo đúng quyền của nó (khớp với kiểm tra ở máy chủ).
+  const coCapNhat = Boolean(quyen.capNhat);
+  const coXacNhanThanhToan = Boolean(quyen.xacNhanThanhToan);
+  const coHoanTien = Boolean(quyen.hoanTien);
+  const choPhepCapNhat = coCapNhat || coXacNhanThanhToan || coHoanTien;
   if (!danhSach.length) {
     return `<div class="p-10 text-center text-sm text-gray-400"><strong class="block text-white">Chưa có hóa đơn</strong><span class="mt-1 block">Đơn hàng sẽ hiển thị khi được tạo trong hệ thống.</span></div>`;
   }
@@ -1664,15 +1955,16 @@ function veBangDonHang(danhSach, choPhepCapNhat = false) {
           ? "border-emerald-800 bg-emerald-950/70 text-emerald-300"
           : "border-amber-800 bg-amber-950/60 text-amber-300";
       const cacTrangThaiTiepTheo = chuyenTrangThai[trangThai] || [];
-      const thaoTacTrangThai = choPhepCapNhat
+      const thaoTacTrangThai = coCapNhat
         ? cacTrangThaiTiepTheo.length
           ? `<div class="flex items-center gap-2"><select class="max-w-40 rounded-md border border-[#30453b] bg-[#0f1915] px-2 py-2 text-[12px] text-gray-200" data-chon-trang-thai="${thoatHTML(don.MaHD)}" aria-label="Trạng thái mới cho đơn ${thoatHTML(don.MaHD)}">${cacTrangThaiTiepTheo.map((ma) => `<option value="${ma}">${nhanTrangThaiDonHang(ma)}</option>`).join("")}</select><button class="rounded-md bg-emerald-800 px-3 py-2 text-[12px] font-semibold text-white hover:bg-emerald-700" data-cap-nhat-trang-thai="${thoatHTML(don.MaHD)}">Lưu</button></div>`
           : `<span class="text-[12px] text-gray-500">Trạng thái cuối</span>`
         : "";
       const thaoTacThanhToan = choPhepCapNhat
-        ? don.trangThaiThanhToan === "cho_hoan_tien"
+        ? coHoanTien && don.trangThaiThanhToan === "cho_hoan_tien"
           ? `<button class="mt-2 text-[12px] font-semibold text-amber-300 hover:text-amber-200" data-cap-nhat-thanh-toan="${thoatHTML(don.MaHD)}" data-trang-thai-thanh-toan="da_hoan_tien">Xác nhận đã hoàn tiền</button>`
-          : don.phuongThuc === "bank_transfer" &&
+          : coXacNhanThanhToan &&
+              don.phuongThuc === "bank_transfer" &&
               don.trangThaiThanhToan === "cho_thanh_toan"
             ? `<button class="mt-2 text-[12px] font-semibold text-emerald-300 hover:text-emerald-200" data-cap-nhat-thanh-toan="${thoatHTML(don.MaHD)}" data-trang-thai-thanh-toan="da_thanh_toan">Xác nhận đã nhận tiền</button>`
             : ""
@@ -1706,6 +1998,7 @@ function veBangNguoiDung() {
     : `<div class="p-10 text-center text-sm text-gray-400"><strong class="block text-white">${dangTaiDuLieuQuanTri ? "Đang tải tài khoản" : "Chưa có tài khoản"}</strong><span class="mt-1 block">${dangTaiDuLieuQuanTri ? "Đang kết nối API quản trị." : "Chưa có dữ liệu tài khoản trong hệ thống."}</span></div>`;
 }
 
+
 function veBangBenh() {
   return duLieuLuu.benhCay.length
     ? `<div class="grid gap-3 md:grid-cols-2">${duLieuLuu.benhCay.map((bai) => `<article class="rounded-xl border border-[#253d34] bg-[#101915] p-4"><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-400">${thoatHTML(bai.loai)}</span><h3 class="mt-2 text-sm font-bold text-white">${thoatHTML(bai.ten)}</h3><p class="mt-2 text-xs leading-5 text-gray-400">${thoatHTML(bai.moTa)}</p></article>`).join("")}</div>`
@@ -1716,6 +2009,13 @@ function veBangBenh() {
 // LUỒNG XỬ LÝ THÊM SẢN PHẨM VÀO GIỎ HÀNG
 // =============================================================================
 function themVaoGio(maSanPham) {
+  // 0. Đã đăng nhập nhưng không có quyền dùng giỏ hàng (nhân viên/admin) thì chặn.
+  //    Khách chưa đăng nhập vẫn được thêm; giỏ sẽ được gộp khi họ đăng nhập.
+  if (duLieuLuu.taiKhoan && !coQuyenUI("gio_hang.dung")) {
+    return hienThongBao(
+      "Tài khoản nhân viên/quản trị không dùng giỏ hàng mua sắm.",
+    );
+  }
   // 1. Kiểm tra sản phẩm có tồn tại và còn hàng trong kho hay không
   const sanPham = duLieuLuu.sanPham.find((mon) => mon.MaSP === maSanPham);
   if (!sanPham || sanPham.Soluong < 1)
@@ -1816,18 +2116,15 @@ function veThanhToan() {
       <aside class="space-y-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 lg:sticky lg:top-24 lg:col-span-4 lg:p-5"><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-300">Tóm tắt đơn hàng</span><h2 class="text-xl font-bold text-white">Tổng tiền hàng</h2><div class="space-y-3 border-y border-[#3f493f]/60 py-4"><div class="flex justify-between gap-3 text-xs text-gray-400"><span>Tạm tính (${soSanPham} sản phẩm)</span><strong class="text-gray-200">${dinhDangTien(tongTien)}</strong></div><div class="flex justify-between gap-3 text-xs text-gray-400"><span>Phí giao hàng</span><span>Xác nhận riêng</span></div></div><div class="flex items-center justify-between gap-3"><span class="text-sm font-bold text-gray-200">Tổng tiền hàng</span><strong class="text-lg font-extrabold text-emerald-300">${dinhDangTien(tongTien)}</strong></div><button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-600" type="submit" form="formThanhToan">${taoIcon("lock-keyhole")} Đặt hàng</button><p class="flex items-start gap-2 text-[12px] leading-5 text-gray-500">${taoIcon("shield-check")} Giá và tồn kho được kiểm tra trên máy chủ.</p></aside>
     </div>
   </div>`;
-  const laKhachHang = duLieuLuu.taiKhoan?.vaiTro === "khach_hang";
+  const laKhachHang = coQuyenUI("don_hang.tao");
   const fieldsetThanhToan = noiDung.querySelector(
     "#formThanhToan [data-phuong-thuc-thanh-toan]",
   );
   if (fieldsetThanhToan) {
-    fieldsetThanhToan.innerHTML = cacPhuongThucThanhToan
+        fieldsetThanhToan.innerHTML = cacPhuongThucThanhToan
       .map((phuongThuc, viTri) => {
-        const laChuyenKhoan = phuongThuc.ma === "bank_transfer";
-        const huongDan = laChuyenKhoan
-          ? `<span class="ml-8 block pb-3 text-[12px] leading-5 text-gray-400">${thoatHTML(phuongThuc.nganHang)} · ${thoatHTML(phuongThuc.soTaiKhoan)}<br>Chủ tài khoản: ${thoatHTML(phuongThuc.chuTaiKhoan)}<br>Nội dung chuyển khoản sẽ được cấp sau khi đặt hàng.</span>`
-          : "";
-        return `<label class="block rounded-lg border ${viTri === 0 ? "border-emerald-800/60 bg-emerald-950/20" : "border-[#3f493f]"} px-3 text-xs text-gray-200"><span class="flex min-h-12 cursor-pointer items-center gap-3"><input class="accent-emerald-500" type="radio" name="phuongThuc" value="${thoatHTML(phuongThuc.ma)}" ${viTri === 0 ? "checked" : ""}><span class="material-symbols-outlined text-emerald-300">${laChuyenKhoan ? "account_balance" : "payments"}</span><span>${thoatHTML(phuongThuc.ten)}</span></span>${huongDan}</label>`;
+        const bieuTuong = phuongThuc.ma === "vnpay" ? "credit_card" : "payments";
+        return `<label class="block rounded-lg border ${viTri === 0 ? "border-emerald-800/60 bg-emerald-950/20" : "border-[#3f493f]"} px-3 text-xs text-gray-200"><span class="flex min-h-12 cursor-pointer items-center gap-3"><input class="shrink-0 accent-emerald-500" style="width:20px;height:20px;min-height:0" type="radio" name="phuongThuc" value="${thoatHTML(phuongThuc.ma)}" ${viTri === 0 ? "checked" : ""}><span class="material-symbols-outlined text-emerald-300">${bieuTuong}</span><span>${thoatHTML(phuongThuc.ten)}</span></span></label>`;
       })
       .join("");
   }
@@ -2272,6 +2569,8 @@ async function xuLyDangNhap(suKien) {
       capNhatGiaoDienTaiKhoan();
       // Đồng bộ nạp và gộp giỏ hàng cho tài khoản vừa đăng nhập
       dongBoGioHangKhiDangNhap(phanHoi.nguoiDung);
+      void taiPhuongThucThanhToan();
+      void taiGoiYCaNhan();
     }
 
     clearInterval(boDemGuiOtp);
@@ -2309,7 +2608,7 @@ async function xuLyDatHang(suKien) {
   if (dangTaoDonHang) return;
 
   // 2. Kiểm tra vai trò: Bắt buộc tài khoản khách hàng mới được phép đặt hàng
-  if (duLieuLuu.taiKhoan?.vaiTro !== "khach_hang") {
+  if (!coQuyenUI("don_hang.tao")) {
     hienThongBao("Đăng nhập bằng tài khoản khách hàng để đặt hàng.");
     if (duLieuLuu.taiKhoan === null) moHopTaiKhoan("dang-nhap");
     return;
@@ -2350,6 +2649,8 @@ async function xuLyDatHang(suKien) {
     nutDatHang.textContent = "Đang tạo đơn hàng...";
   }
 
+  let maDonDaTao = null;
+
   try {
     // 6. Gửi request POST /api/don-hang lên máy chủ để xác thực và lưu vào MySQL
     const phanHoi = await goiApi("/api/don-hang", {
@@ -2361,22 +2662,48 @@ async function xuLyDatHang(suKien) {
       throw new TypeError("Máy chủ không trả về mã đơn hàng hợp lệ.");
     }
 
-    // 7. Cập nhật trạng thái sau khi đặt hàng thành công:
-    // Thêm đơn hàng mới vào danh sách đơn của tôi
-    duLieuLuu.donHang = [phanHoi.donHang, ...duLieuLuu.donHang];
-    // Làm sạch giỏ hàng và cập nhật số hiển thị về 0
+    const maHD = phanHoi.donHang.MaHD;
+        maDonDaTao = maHD;
+
+    // Làm sạch giỏ hàng hiện tại
     duLieuLuu.gioHang = [];
     daTaiDonHang = true;
     capNhatSoGio();
     luuDuLieu();
     // Tải lại danh sách sản phẩm để cập nhật tồn kho mới nhất từ máy chủ
     void taiSanPham();
-    // Chuyển hướng giao diện về màn hình Quản lý đơn hàng
+    // Nếu chọn VNPay, tạo giao dịch rồi chuyển trình duyệt sang cổng thanh toán.
+    if (donHang.phuongThucThanhToan === "vnpay") {
+      const phanHoiThanhToan = await goiApi("/api/payment/vnpay/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ MaHD: maHD }),
+      });
+
+      const urlThanhToan = phanHoiThanhToan?.thanhToan?.urlThanhToan;
+      if (typeof urlThanhToan !== "string" || !urlThanhToan.startsWith("https://")) {
+        throw new TypeError("Máy chủ không trả về URL thanh toán VNPay hợp lệ.");
+      }
+
+      window.location.assign(urlThanhToan);
+      return;
+    }
+    // COD và chuyển khoản thủ công tiếp tục dùng luồng cũ.
     chuyenTrang("don-hang");
-    hienThongBao(`Đã tạo đơn hàng #${phanHoi.donHang.MaHD}.`);
+    hienThongBao(`Đã tạo đơn hàng #${maHD}.`);
   } catch (loi) {
-    console.error("Không thể tạo đơn hàng.", loi);
-    hienThongBao(loi.message || "Không thể tạo đơn hàng. Giỏ hàng vẫn được giữ lại.");
+    console.error("Không thể hoàn tất đặt hàng.", loi);
+    if (maDonDaTao) {
+      chuyenTrang("don-hang");
+      void taiDonHang(true);
+      hienThongBao(
+        `Đơn hàng #${maDonDaTao} đã được tạo nhưng chưa mở được VNPay. Bạn có thể bấm "Thanh toán lại" ở đây.`,
+      );
+    } else {
+      hienThongBao(
+        loi.message || "Không thể hoàn tất yêu cầu. Hãy kiểm tra lại đơn hàng.",
+      );
+    }
   } finally {
     // 8. Mở khóa nút bấm hoàn tất tiến trình
     dangTaoDonHang = false;
@@ -2384,6 +2711,28 @@ async function xuLyDatHang(suKien) {
       nutDatHang.disabled = false;
       nutDatHang.textContent = "Đặt hàng";
     }
+  }
+}
+
+async function thanhToanLaiVnPay(maHD, nut) {
+  if (nut) nut.disabled = true;
+  try {
+    const phanHoi = await goiApi("/api/payment/vnpay/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ MaHD: maHD }),
+    });
+
+    const url = phanHoi?.thanhToan?.urlThanhToan;
+    if (typeof url !== "string" || !url.startsWith("https://")) {
+      throw new TypeError("Máy chủ không trả về URL thanh toán VNPay hợp lệ.");
+    }
+
+    window.location.assign(url);
+  } catch (loi) {
+    console.error("Không thể thanh toán lại.", loi);
+    hienThongBao(loi.message || "Không thể tạo lại giao dịch thanh toán.");
+    if (nut && nut.isConnected) nut.disabled = false;
   }
 }
 
@@ -2459,6 +2808,9 @@ async function hienChiTietSanPham(maSanPham) {
     </div>`;
     oHopChiTietSanPham.showModal();
     veIcon();
+    if (trangHienTai === "cua-hang") {
+      void ghiNhanLuotXemVaTaiGoiY(sanPham.MaSP);
+    }
   } catch (loi) {
     console.error("Không thể tải chi tiết sản phẩm.", loi);
     hienThongBao(loi.message || "Không thể tải chi tiết sản phẩm.");
@@ -2466,6 +2818,77 @@ async function hienChiTietSanPham(maSanPham) {
 }
 
 document.addEventListener("click", async (suKien) => {
+  const nutNhanDienCay = suKien.target.closest("#nutNhanDienCay");
+  if (nutNhanDienCay) {
+    if (!tepAnhCayDaChon) {
+      hienThongBao("Vui lòng chọn ảnh trước.");
+      return;
+    }
+
+    nutNhanDienCay.disabled = true;
+    nutNhanDienCay.innerHTML = "Đang phân tích...";
+
+    try {
+      const formData = new FormData();
+      formData.append("anh", tepAnhCayDaChon);
+
+      const ketQua = await goiApi("/api/nhan-dien", {
+        method: "POST",
+        body: formData,
+      });
+
+      const noiDungTaiAnh = document.getElementById("noiDungTaiAnh");
+      if (noiDungTaiAnh) {
+        document.getElementById("ketQuaNhanDienCay")?.remove();
+        document.getElementById("sanPhamGoiYTuAI")?.remove();
+        const loaiCayHienThi =
+          ketQua.loaiCayHienThi || ketQua.loaiCay;
+        const tinhTrangHienThi =
+          ketQua.tinhTrangHienThi || ketQua.tinhTrang;
+        noiDungTaiAnh.insertAdjacentHTML(
+          "beforeend",
+          `<div id="ketQuaNhanDienCay" class="mt-4 rounded-lg border border-emerald-700/50 bg-emerald-950/30 p-3 text-left"><strong class="block text-white">Loại cây: ${thoatHTML(loaiCayHienThi)}</strong><strong class="mt-1 block text-emerald-300">Tình trạng: ${thoatHTML(tinhTrangHienThi)}</strong></div>`,
+        );
+
+        const sanPhamGoiY = Array.isArray(ketQua.sanPhamGoiY)
+          ? ketQua.sanPhamGoiY
+          : [];
+
+        if (sanPhamGoiY.length > 0) {
+          noiDungTaiAnh.insertAdjacentHTML(
+            "beforeend",
+            `<div id="sanPhamGoiYTuAI" class="mt-3 w-full text-left"><strong class="mb-2 block text-sm text-white">Thuốc/gợi ý phù hợp</strong><div class="grid gap-2 sm:grid-cols-2">${sanPhamGoiY.map((sanPham) => `
+              <article class="flex items-center gap-3 rounded-lg border border-[#3f493f] bg-[#141d1a] p-3">
+                ${sanPham.anh
+                  ? `<img class="h-14 w-14 rounded-md object-cover" src="${thoatHTML(sanPham.anh)}" alt="${thoatHTML(sanPham.TenSP)}">`
+                  : `<span class="grid h-14 w-14 place-items-center rounded-md bg-[#232c29] text-emerald-400">${taoIcon("package")}</span>`}
+                <div class="min-w-0">
+                  <strong class="block truncate text-xs text-white">${thoatHTML(sanPham.TenSP)}</strong>
+                  <span class="mt-1 block text-xs font-bold text-emerald-300">${dinhDangTien(sanPham.Giaban)}</span>
+                  <span class="mt-1 block text-[11px] text-gray-400">Còn ${Number(sanPham.Soluong || 0)} ${thoatHTML(sanPham.DviTinh)}</span>
+                </div>
+              </article>`).join("")}</div></div>`,
+          );
+        } else if (ketQua.thongTinBenh === null) {
+          noiDungTaiAnh.insertAdjacentHTML(
+            "beforeend",
+            `<div id="sanPhamGoiYTuAI" class="mt-3 rounded-lg border border-[#3f493f] p-3 text-left text-xs text-gray-400">Không tìm thấy sản phẩm phù hợp trong bảng gợi ý bệnh.</div>`,
+          );
+        }
+        veIcon();
+      }
+      hienThongBao("Đã phân tích ảnh thành công.");
+    } catch (loi) {
+      console.error("Không thể phân tích ảnh.", loi);
+      hienThongBao(loi.message || "Không thể phân tích ảnh.");
+    } finally {
+      nutNhanDienCay.disabled = false;
+      nutNhanDienCay.innerHTML = `${taoIcon("search")} Phân tích lại`;
+      veIcon();
+    }
+    return;
+  }
+
   const nutCapNhatTrangThai = suKien.target.closest(
     "[data-cap-nhat-trang-thai]",
   );
@@ -2509,8 +2932,58 @@ document.addEventListener("click", async (suKien) => {
     );
     return;
   }
+  const nutThuLaiChiTietDonHang = suKien.target.closest(
+    "[data-thu-lai-chi-tiet-don-hang]",
+  );
+  if (nutThuLaiChiTietDonHang) {
+    const theDon = nutThuLaiChiTietDonHang.closest("[data-order-card]");
+    await taiChiTietDonHang(theDon);
+    return;
+  }
+  const nutChiTietDonHang = suKien.target.closest(
+    "[data-xem-chi-tiet-don-hang]",
+  );
+  if (nutChiTietDonHang) {
+    const theDon = nutChiTietDonHang.closest("[data-order-card]");
+    const noiDung = theDon?.querySelector("[data-order-detail-panel]");
+    if (!theDon || !noiDung) return;
+
+    const dangMo = nutChiTietDonHang.getAttribute("aria-expanded") === "true";
+    noiDung.hidden = dangMo;
+    nutChiTietDonHang.setAttribute("aria-expanded", String(!dangMo));
+    if (!dangMo && noiDung.dataset.loaded !== "true") {
+      await taiChiTietDonHang(theDon);
+    }
+    return;
+  }
+  const nutHuyDonHang = suKien.target.closest("[data-huy-don-hang]");
+  if (nutHuyDonHang && !nutHuyDonHang.disabled) {
+    const maHD = nutHuyDonHang.dataset.huyDonHang;
+    if (!window.confirm(`Hủy đơn hàng #${maHD}?`)) return;
+    try {
+      await goiApi(`/api/don-hang/${encodeURIComponent(maHD)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trangThai: "da_huy" }),
+      });
+      await taiDonHang(true);
+      hienThongBao(`Đã hủy đơn hàng #${maHD}.`);
+    } catch (loi) {
+      console.error(`Không thể hủy đơn hàng ${maHD}.`, loi);
+      hienThongBao(loi.message || "Không thể hủy đơn hàng.");
+    }
+    return;
+  }
   if (suKien.target.closest("[data-tai-don-hang]")) {
     await taiDonHang(true);
+    return;
+  }
+  const nutThanhToanLai = suKien.target.closest("[data-thanh-toan-lai]");
+  if (nutThanhToanLai) {
+    await thanhToanLaiVnPay(
+      nutThanhToanLai.dataset.thanhToanLai,
+      nutThanhToanLai,
+    );
     return;
   }
   if (suKien.target.closest("#nutXoaNhanhTimKiem")) {
@@ -2814,6 +3287,7 @@ document.addEventListener("click", async (suKien) => {
       } catch {}
       // Chuyển sang giỏ hàng khách
       dongBoGioHangKhiDangXuat();
+      void taiPhuongThucThanhToan();
       duLieuLuu.donHang = [];
       daTaiDonHang = false;
       capNhatGiaoDienTaiKhoan();
@@ -2822,6 +3296,7 @@ document.addEventListener("click", async (suKien) => {
         return;
       }
       chuyenTrang("cua-hang");
+      void taiGoiYCaNhan();
       hienThongBao("Đã đăng xuất.");
     } catch (loi) {
       console.error("Không thể đăng xuất.", loi);
@@ -2896,13 +3371,15 @@ document.addEventListener("change", (suKien) => {
     if (!tep) return;
     if (!tep.type.startsWith("image/") || tep.size > 10 * 1024 * 1024) {
       suKien.target.value = "";
+      tepAnhCayDaChon = null;
       hienThongBao("Chọn ảnh hợp lệ có dung lượng tối đa 10 MB.");
       return;
     }
+    tepAnhCayDaChon = tep;
     if (urlAnhCayXemTruoc) URL.revokeObjectURL(urlAnhCayXemTruoc);
     urlAnhCayXemTruoc = URL.createObjectURL(tep);
     document.getElementById("noiDungTaiAnh").innerHTML =
-      `<img class="st-preview-image" src="${urlAnhCayXemTruoc}" alt="Ảnh cây bạn vừa chọn"><strong>${thoatHTML(tep.name)}</strong><p>Ảnh chỉ được xem trước trên thiết bị này; chưa có chức năng gửi ảnh phân tích.</p><label class="nut-phu" for="tepAnhCay">${taoIcon("image-plus")} Chọn ảnh khác</label><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn ảnh khác">`;
+      `<img class="st-preview-image" src="${urlAnhCayXemTruoc}" alt="Ảnh cây bạn vừa chọn"><strong>${thoatHTML(tep.name)}</strong><div class="mt-3 flex flex-wrap justify-center gap-2"><button type="button" id="nutNhanDienCay" class="nut-chinh">${taoIcon("search")} Phân tích ảnh</button><label class="nut-phu" for="tepAnhCay">${taoIcon("image-plus")} Chọn ảnh khác</label></div><input id="tepAnhCay" class="sr-only" type="file" accept="image/*" capture="environment" aria-label="Chọn ảnh khác">`;
     veIcon();
     return;
   }
@@ -3100,6 +3577,17 @@ document.addEventListener("submit", async (suKien) => {
 });
 
 async function khoiDong() {
+  // Lưu kết quả VNPay trước khi giao diện cập nhật URL
+  const thamSoThanhToan = new URLSearchParams(
+    window.location.search
+  );
+
+  const ketQuaThanhToan = {
+    trangThai: thamSoThanhToan.get("payment_status"),
+    maHD: thamSoThanhToan.get("maHD"),
+    maPhanHoi: thamSoThanhToan.get("response_code"),
+  };
+
   khoiTaoNutXoaTimKiem();
   docBoLocTuUrl();
   capNhatGiaoDienTaiKhoan();
@@ -3145,6 +3633,9 @@ async function khoiDong() {
   }
   chuyenTrang(trangVao);
   taiSanPham();
+
+  // Xử lý kết quả thanh toán VNPay nếu khách hàng vừa quay về
+    xuLyKetQuaVNPay(ketQuaThanhToan);
 
   if (new URLSearchParams(window.location.search).has("dang-nhap")) {
     window.history.replaceState({}, "", window.location.pathname);

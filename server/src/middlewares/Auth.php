@@ -7,16 +7,26 @@ final class Auth
     public const NHAN_VIEN = 'nhan_vien';
     public const ADMIN = 'admin';
 
-    private const QUYEN_KHACH_HANG = ['san_pham.xem', 'ho_so.xem', 'ho_so.sua'];
+    private const QUYEN_KHACH_HANG = [
+        'san_pham.xem', 'ho_so.xem', 'ho_so.sua',
+        // Giỏ hàng, đặt hàng, thanh toán: chỉ khách hàng
+        'gio_hang.dung',
+        'don_hang.tao', 'don_hang.xem_cua_minh',
+        'thanh_toan.tao',
+    ];
 
     private const QUYEN_NHAN_VIEN = [
         'san_pham.xem', 'quan_tri.xem',
         'san_pham.them', 'san_pham.sua', 'san_pham.an',
+        // Nhân viên chỉ XEM toàn bộ đơn hàng, không đổi trạng thái / xác nhận tiền
+        'don_hang.xem_tat_ca',
     ];
 
     /**
      * Ma trận phân quyền (RBAC): vai trò => danh sách quyền. Sửa quyền chỉ cần sửa ở đây.
-     * Nhân viên KHÔNG có: san_pham.xoa, san_pham.khoi_phuc, tai_khoan.*, nhat_ky.xem.
+     * Nhân viên KHÔNG có: san_pham.xoa, san_pham.khoi_phuc, tai_khoan.*, nhat_ky.xem,
+     *   don_hang.cap_nhat, thanh_toan.xac_nhan, thanh_toan.hoan_tien.
+     * Chỉ khách hàng có: gio_hang.dung, don_hang.tao, don_hang.xem_cua_minh, thanh_toan.tao.
      */
     private const QUYEN_THEO_VAI_TRO = [
         self::KHACH_HANG => self::QUYEN_KHACH_HANG,
@@ -24,6 +34,7 @@ final class Auth
         self::ADMIN => [
             ...self::QUYEN_NHAN_VIEN,
             'san_pham.xoa', 'san_pham.khoi_phuc',
+            'don_hang.cap_nhat', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien',
             'tai_khoan.xem', 'tai_khoan.tao', 'tai_khoan.khoa', 'tai_khoan.doi_vai_tro',
             'nhat_ky.xem',
         ],
@@ -121,6 +132,23 @@ final class Auth
 
         if (self::coQuyen($quyen)) {
             return true;
+        }
+
+        self::tuChoiQuyen();
+        return false;
+    }
+
+    /** Đã đăng nhập và có ÍT NHẤT MỘT trong các quyền -> ngược lại 401/403. */
+    public static function yeuCauMotTrongCacQuyen(array $cacQuyen): bool
+    {
+        if (!self::yeuCauDangNhap()) {
+            return false;
+        }
+
+        foreach ($cacQuyen as $quyen) {
+            if (self::coQuyen((string) $quyen)) {
+                return true;
+            }
         }
 
         self::tuChoiQuyen();

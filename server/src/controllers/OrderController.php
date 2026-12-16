@@ -3,8 +3,46 @@ declare(strict_types=1);
 
 final class OrderController
 {
-    public function __construct(private OrderData $orderData)
+    public function __construct(private OrderData $orderData, private ?ActivityLog $nhatKy = null)
     {
+    }
+
+    /**
+     * Phạm vi xem đơn hàng theo QUYỀN (không so sánh tên vai trò):
+     *  - có don_hang.xem_tat_ca  -> null  (xem mọi đơn)
+     *  - còn lại                 -> mã TK (chỉ đơn của chính mình; mã rỗng => không có đơn nào)
+     * Mặc định là phạm vi HẸP nhất nên nếu quên kiểm tra ở route cũng không lộ đơn của người khác.
+     */
+    private function maTaiKhoanGioiHan(array $nguoiDung): ?string
+    {
+        return Auth::coQuyen('don_hang.xem_tat_ca')
+            ? null
+            : (string) ($nguoiDung['id'] ?? '');
+    }
+
+    /**
+     * Quyền cần có để thực hiện một yêu cầu PATCH đơn hàng, suy ra từ nội dung yêu cầu.
+     * Route gọi hàm này rồi kiểm tra từng quyền.
+     *
+     * @return string[]
+     */
+    public static function quyenCanChoCapNhat(array $duLieu): array
+    {
+        $quyen = [];
+        if (($duLieu['trangThai'] ?? null) !== null) {
+            $quyen[] = 'don_hang.cap_nhat';
+        }
+
+        $thanhToan = $duLieu['trangThaiThanhToan'] ?? null;
+        if ($thanhToan === 'da_thanh_toan') {
+            $quyen[] = 'thanh_toan.xac_nhan';
+        } elseif ($thanhToan === 'da_hoan_tien') {
+            $quyen[] = 'thanh_toan.hoan_tien';
+        } elseif ($thanhToan !== null) {
+            $quyen[] = 'don_hang.cap_nhat'; // giá trị lạ: để hàm kiểm tra dữ liệu trả 422
+        }
+
+        return $quyen;
     }
 
     public function hienThiDanhSach(array $nguoiDung): void
@@ -12,13 +50,9 @@ final class OrderController
         $maTK = $nguoiDung['vaiTro'] === 'khach_hang'
             ? (string) $nguoiDung['id']
             : null;
-        $donHang = array_map(
-            fn (array $don): array => $this->themHuongDanThanhToan($don),
-            $this->orderData->danhSachDonHang($maTK)
-        );
 
         JsonResponse::gui([
-            'donHang' => $donHang,
+            'donHang' => $this->orderData->danhSachDonHang($maTK),
         ]);
     }
 
@@ -29,35 +63,25 @@ final class OrderController
             return;
         }
 
-        $maTK = $nguoiDung['vaiTro'] === 'khach_hang'
-            ? (string) $nguoiDung['id']
-            : null;
+        $maTK = $this->maTaiKhoanGioiHan($nguoiDung);
         $donHang = $this->orderData->chiTietDonHang($maHD, $maTK);
         if ($donHang === null) {
             $this->guiLoi('order_not_found', 'Không tìm thấy đơn hàng.', 404);
             return;
         }
 
-        JsonResponse::gui(['donHang' => $this->themHuongDanThanhToan($donHang)]);
+        JsonResponse::gui(['donHang' => $donHang]);
     }
 
-    public function hienThiPhuongThucThanhToan(): void
+    /** Thông tin tài khoản ngân hàng chỉ gửi cho người có quyền đặt hàng (don_hang.tao). */
+        public function hienThiPhuongThucThanhToan(): void
     {
-        $phuongThuc = [
-            ['ma' => 'cod', 'ten' => 'Thanh toán khi nhận hàng'],
-        ];
-        $chuyenKhoan = $this->layCauHinhChuyenKhoan();
-        if ($chuyenKhoan !== null) {
-            $phuongThuc[] = [
-                'ma' => 'bank_transfer',
-                'ten' => 'Chuyển khoản thủ công',
-                'nganHang' => $chuyenKhoan['nganHang'],
-                'soTaiKhoan' => $chuyenKhoan['soTaiKhoan'],
-                'chuTaiKhoan' => $chuyenKhoan['chuTaiKhoan'],
-            ];
-        }
-
-        JsonResponse::gui(['phuongThuc' => $phuongThuc]);
+        JsonResponse::gui([
+            'phuongThuc' => [
+                ['ma' => 'cod', 'ten' => 'Thanh toán khi nhận hàng'],
+                ['ma' => 'vnpay', 'ten' => 'Thanh toán trực tuyến qua VNPay'],
+            ],
+        ]);
     }
 
     public function taoDonHang(array $duLieu, array|string $nguoiDung): void
@@ -72,15 +96,19 @@ final class OrderController
         if ($donHang === null) {
             return;
         }
-
-        if ($donHang['phuongThucThanhToan'] === 'bank_transfer'
-            && $this->layCauHinhChuyenKhoan() === null) {
-            $this->guiLoi(
-                'payment_method_unavailable',
-                'Chuyển khoản chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.',
-                422
-            );
-            return;
+        
+        if ($donHang['phuongThucThanhToan'] === 'vnpay') {
+            // Chỉ cho phép tạo đơn VNPay khi đã có cấu hình cổng thanh toán.
+            try {
+                new VnPayService();
+            } catch (RuntimeException $loi) {
+                $this->guiLoi(
+                    'payment_method_unavailable',
+                    'VNPay chưa được cấu hình. Vui lòng thử lại sau.',
+                    503
+                );
+                return;
+            }
         }
 
         try {
@@ -90,8 +118,12 @@ final class OrderController
             return;
         }
 
+        $this->nhatKy?->ghi('don_hang.tao', 'hoadon', (string) ($donDaTao['MaHD'] ?? ''), [
+            'phuongThuc' => $donHang['phuongThucThanhToan'],
+        ]);
+
         JsonResponse::gui([
-            'donHang' => $this->themHuongDanThanhToan($donDaTao),
+            'donHang' => $donDaTao,
         ], 201);
     }
 
@@ -136,6 +168,15 @@ final class OrderController
             return;
         }
 
+        if ($trangThai !== null) {
+            $this->nhatKy?->ghi('don_hang.cap_nhat', 'hoadon', $maHD, ['trangThai' => $trangThai]);
+        }
+        if ($thanhToan === 'da_thanh_toan') {
+            $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD);
+        } elseif ($thanhToan === 'da_hoan_tien') {
+            $this->nhatKy?->ghi('thanh_toan.hoan_tien', 'hoadon', $maHD);
+        }
+
         JsonResponse::gui(['donHang' => $donHang]);
     }
 
@@ -165,7 +206,7 @@ final class OrderController
             return null;
         }
 
-        if (!in_array($phuongThuc, ['cod', 'bank_transfer'], true)) {
+        if (!in_array($phuongThuc, ['cod', 'vnpay'], true)) {
             $this->guiLoi('invalid_payment_method', 'Phương thức thanh toán không hợp lệ.', 422);
             return null;
         }
@@ -207,56 +248,6 @@ final class OrderController
             'diaChiGiao' => $diaChi,
             'phuongThucThanhToan' => $phuongThuc,
             'dongHang' => $dongHang,
-        ];
-    }
-
-    private function themHuongDanThanhToan(array $donHang): array
-    {
-        if (($donHang['phuongThuc'] ?? '') !== 'bank_transfer'
-            || ($donHang['trangThaiThanhToan'] ?? '') !== 'cho_thanh_toan') {
-            return $donHang;
-        }
-
-        $chuyenKhoan = $this->layCauHinhChuyenKhoan();
-        if ($chuyenKhoan !== null) {
-            $donHang['thongTinChuyenKhoan'] = [
-                'nganHang' => $chuyenKhoan['nganHang'],
-                'soTaiKhoan' => $chuyenKhoan['soTaiKhoan'],
-                'chuTaiKhoan' => $chuyenKhoan['chuTaiKhoan'],
-                'noiDung' => 'VUONPHO ' . (string) $donHang['MaHD'],
-            ];
-        }
-
-        return $donHang;
-    }
-
-    private function layCauHinhChuyenKhoan(): ?array
-    {
-        $tepCauHinh = dirname(__DIR__, 3) . '/.env';
-        $cauHinh = [];
-        if (is_file($tepCauHinh)) {
-            $cauHinh = parse_ini_file($tepCauHinh, false, INI_SCANNER_RAW);
-            if ($cauHinh === false) {
-                throw new RuntimeException('Không thể đọc cấu hình .env ở thư mục gốc dự án.');
-            }
-        }
-
-        $docGiaTri = static function (string $ten) use ($cauHinh): string {
-            $giaTriMoiTruong = getenv($ten);
-            return trim((string) ($giaTriMoiTruong !== false ? $giaTriMoiTruong : ($cauHinh[$ten] ?? '')));
-        };
-        $nganHang = $docGiaTri('BANK_TRANSFER_BANK');
-        $soTaiKhoan = $docGiaTri('BANK_TRANSFER_ACCOUNT');
-        $chuTaiKhoan = $docGiaTri('BANK_TRANSFER_HOLDER');
-
-        if ($nganHang === '' || $soTaiKhoan === '' || $chuTaiKhoan === '') {
-            return null;
-        }
-
-        return [
-            'nganHang' => $nganHang,
-            'soTaiKhoan' => $soTaiKhoan,
-            'chuTaiKhoan' => $chuTaiKhoan,
         ];
     }
 

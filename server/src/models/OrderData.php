@@ -16,6 +16,128 @@ final class OrderData
     {
     }
 
+    /**
+     * Áp dụng các chuyển trạng thái tự động đến hạn.
+     * Mỗi hóa đơn được khóa và kiểm tra lại trong transaction để tránh
+     * hủy đơn đồng thời với callback thanh toán hoặc hoàn kho nhiều lần.
+     *
+     * @return array{da_xac_nhan:int,da_huy:int}
+     */
+    public function xuLyDonTuDong(): array
+    {
+        $layDonDenHan = $this->database->query(
+            "SELECT MaHD
+             FROM hoadon
+             WHERE (PhuongThucThanhToan = 'cod'
+                    AND TrangThai = 'cho_xac_nhan'
+                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE))
+                OR (PhuongThucThanhToan = 'vnpay'
+                    AND TrangThai = 'cho_xac_nhan'
+                    AND TrangThaiThanhToan = 'cho_thanh_toan'
+                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR))
+             ORDER BY NgayTao, MaHD"
+        );
+        $maHoaDonDenHan = $layDonDenHan->fetchAll(PDO::FETCH_COLUMN);
+        $ketQua = ['da_xac_nhan' => 0, 'da_huy' => 0];
+
+        foreach ($maHoaDonDenHan as $maHD) {
+            $chuyenTrangThai = $this->xuLyMotDonTuDong((string) $maHD);
+            if ($chuyenTrangThai !== null) {
+                $ketQua[$chuyenTrangThai]++;
+            }
+        }
+
+        return $ketQua;
+    }
+
+    private function xuLyMotDonTuDong(string $maHD): ?string
+    {
+        $this->database->beginTransaction();
+
+        try {
+            $timHoaDon = $this->database->prepare(
+                'SELECT MaHD, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan,
+                        NgayTao
+                 FROM hoadon
+                 WHERE MaHD = :maHD
+                 FOR UPDATE'
+            );
+            $timHoaDon->execute(['maHD' => $maHD]);
+            $hoaDon = $timHoaDon->fetch();
+
+            if ($hoaDon === false) {
+                $this->database->commit();
+                return null;
+            }
+
+            if ((string) $hoaDon['PhuongThucThanhToan'] === 'cod'
+                && (string) $hoaDon['TrangThai'] === 'cho_xac_nhan') {
+                $capNhat = $this->database->prepare(
+                    "UPDATE hoadon
+                     SET TrangThai = 'dang_xu_ly'
+                     WHERE MaHD = :maHD
+                       AND PhuongThucThanhToan = 'cod'
+                       AND TrangThai = 'cho_xac_nhan'
+                       AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE)"
+                );
+                $capNhat->execute(['maHD' => $maHD]);
+                $daCapNhat = $capNhat->rowCount() === 1;
+                $this->database->commit();
+
+                return $daCapNhat ? 'da_xac_nhan' : null;
+            }
+
+            if ((string) $hoaDon['PhuongThucThanhToan'] !== 'vnpay'
+                || (string) $hoaDon['TrangThai'] !== 'cho_xac_nhan'
+                || (string) $hoaDon['TrangThaiThanhToan'] !== 'cho_thanh_toan') {
+                $this->database->commit();
+                return null;
+            }
+
+            $daQuaHan = $this->database->prepare(
+                "SELECT NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+                 FROM hoadon
+                 WHERE MaHD = :maHD"
+            );
+            $daQuaHan->execute(['maHD' => $maHD]);
+            if (!(bool) $daQuaHan->fetchColumn()) {
+                $this->database->commit();
+                return null;
+            }
+
+            $this->hoanTonKho($maHD);
+            $dongGiaoDich = $this->database->prepare(
+                "UPDATE thanhtoan
+                 SET TrangThai = 'that_bai', NgayCapNhat = NOW()
+                 WHERE MaHD = :maHD AND TrangThai = 'cho_thanh_toan'"
+            );
+            $dongGiaoDich->execute(['maHD' => $maHD]);
+
+            $huyDon = $this->database->prepare(
+                "UPDATE hoadon
+                 SET TrangThai = 'da_huy',
+                     TrangThaiThanhToan = 'khong_can_thanh_toan'
+                 WHERE MaHD = :maHD
+                   AND PhuongThucThanhToan = 'vnpay'
+                   AND TrangThai = 'cho_xac_nhan'
+                   AND TrangThaiThanhToan = 'cho_thanh_toan'
+                   AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR)"
+            );
+            $huyDon->execute(['maHD' => $maHD]);
+            if ($huyDon->rowCount() !== 1) {
+                throw new RuntimeException('Trạng thái đơn VNPay thay đổi trong khi tự hủy.');
+            }
+
+            $this->database->commit();
+            return 'da_huy';
+        } catch (Throwable $loi) {
+            if ($this->database->inTransaction()) {
+                $this->database->rollBack();
+            }
+            throw $loi;
+        }
+    }
+
     // =========================================================================
     // LUỒNG TẠO ĐƠN HÀNG VÀ GIAO DỊCH DATABASE (TRANSACTION & TRỪ TỒN KHO)
     // =========================================================================
@@ -144,10 +266,33 @@ final class OrderData
                 }
             }
 
+            // Tính tổng tiền từ chi tiết đơn hàng trong database.
+            $capNhatTongTien = $this->database->prepare(
+                'UPDATE hoadon
+                 SET TongTien = (
+                     SELECT COALESCE(SUM(ThanhTien), 0)
+                     FROM cthoadon
+                     WHERE MaHD = :maHDChiTiet
+                 )
+                 WHERE MaHD = :maHDHoaDon'
+            );
+            $capNhatTongTien->execute([
+                'maHDChiTiet' => $maHD,
+                'maHDHoaDon' => $maHD,
+            ]);
+
             // 8. Đọc lại thông tin đơn hàng vừa tạo để chuẩn bị trả về
             $ketQua = $this->timDonHang($maHD, null);
             if ($ketQua === null) {
                 throw new RuntimeException('Không thể đọc lại đơn hàng vừa tạo.');
+            }
+            if ($donHang['phuongThucThanhToan'] === 'vnpay'
+                && (float) $ketQua['tong'] < 5000) {
+                throw new OrderException(
+                    'vnpay_amount_too_small',
+                    422,
+                    'VNPay chỉ nhận thanh toán từ 5.000đ trở lên. Vui lòng chọn phương thức khác hoặc thêm sản phẩm.'
+                );
             }
 
             // 9. Xác nhận giao dịch thành công (Commit)
@@ -180,15 +325,10 @@ final class OrderData
                     h.TrangThaiThanhToan AS trangThaiThanhToan,
                     h.NgayThanhToan AS ngayThanhToan,
                     h.NgayHoanTien AS ngayHoanTien,
-                    COALESCE(ct.tong, 0) AS tong,
+                    h.TongTien AS tong,
                     COALESCE(h.TenNguoiNhan, k.TenKH, h.MaKH, 'Khách hàng') AS khach
              FROM hoadon h
              LEFT JOIN khachhang k ON k.MaKH = h.MaKH
-             LEFT JOIN (
-                 SELECT MaHD, SUM(ThanhTien) AS tong
-                 FROM cthoadon
-                 GROUP BY MaHD
-             ) ct ON ct.MaHD = h.MaHD
              {$dieuKien}
              ORDER BY h.Ngaylap DESC, h.MaHD DESC"
         );
@@ -270,9 +410,29 @@ final class OrderData
                         'Không thể chuyển đơn hàng từ trạng thái hiện tại sang trạng thái này.'
                     );
                 }
+                if ($phuongThuc === 'vnpay'
+                    && $thanhToanHienTai === 'cho_thanh_toan'
+                    && in_array($trangThaiMoi, ['dang_xu_ly', 'dang_giao', 'hoan_thanh'], true)) {
+                    throw new OrderException(
+                        'payment_required',
+                        409,
+                        'Đơn VNPay phải được thanh toán trước khi xử lý.'
+                    );
+                }
 
                 if (in_array($trangThaiMoi, ['da_huy', 'da_hoan_hang'], true)) {
                     $this->hoanTonKho($maHD);
+                    // Đóng các giao dịch VNPay còn treo của đơn đã hủy
+                    $dongGiaoDich = $this->database->prepare(
+                        'UPDATE thanhtoan
+                        SET TrangThai = :trangThaiMoi, NgayCapNhat = NOW()
+                        WHERE MaHD = :maHD AND TrangThai = :trangThaiCu'
+                    );
+                    $dongGiaoDich->execute([
+                        'trangThaiMoi' => 'that_bai',
+                        'maHD' => $maHD,
+                        'trangThaiCu' => 'cho_thanh_toan',
+                    ]);
                     $thanhToanHienTai = $thanhToanHienTai === 'da_thanh_toan'
                         ? 'cho_hoan_tien'
                         : 'khong_can_thanh_toan';
@@ -286,7 +446,7 @@ final class OrderData
             }
 
             if ($trangThaiThanhToanMoi === 'da_thanh_toan') {
-                if (!in_array($phuongThuc, ['cod', 'bank_transfer'], true)) {
+                if (!in_array($phuongThuc, ['cod'], true)) {
                     throw new OrderException(
                         'invalid_payment_transition',
                         409,
@@ -507,15 +667,10 @@ final class OrderData
                     h.TrangThaiThanhToan AS trangThaiThanhToan,
                     h.NgayThanhToan AS ngayThanhToan,
                     h.NgayHoanTien AS ngayHoanTien,
-                    COALESCE(ct.tong, 0) AS tong,
+                    h.TongTien AS tong,
                     COALESCE(h.TenNguoiNhan, k.TenKH, h.MaKH, 'Khách hàng') AS khach
              FROM hoadon h
              LEFT JOIN khachhang k ON k.MaKH = h.MaKH
-             LEFT JOIN (
-                 SELECT MaHD, SUM(ThanhTien) AS tong
-                 FROM cthoadon
-                 GROUP BY MaHD
-             ) ct ON ct.MaHD = h.MaHD
              WHERE h.MaHD = :maHD {$dieuKienTaiKhoan}
              LIMIT 1"
         );

@@ -7,11 +7,14 @@ final class AdminController
     {
     }
 
-    /** Nhân viên chỉ nhận hóa đơn; danh sách tài khoản chỉ trả khi người gọi có quyền tai_khoan.xem. */
-    public function hienThiDuLieu(bool $kemTaiKhoan = false): void
+    /**
+     * Đơn hàng chỉ trả khi người gọi có quyền don_hang.xem_tat_ca;
+     * danh sách tài khoản chỉ trả khi có quyền tai_khoan.xem.
+     */
+    public function hienThiDuLieu(bool $kemDonHang = false, bool $kemTaiKhoan = false): void
     {
         JsonResponse::gui([
-            'donHang' => $this->adminData->danhSachDonHang(),
+            'donHang' => $kemDonHang ? $this->adminData->danhSachDonHang() : [],
             'taiKhoan' => $kemTaiKhoan ? $this->adminData->danhSachTaiKhoan() : [],
         ]);
     }
