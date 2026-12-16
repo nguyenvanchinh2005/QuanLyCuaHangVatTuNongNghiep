@@ -4,6 +4,29 @@ const { TEST_USER, installApiMocks, openStore, openCartPage } = require('../help
 const productCard = (page, id) => page.locator(`#sanPhamNoiBat article[data-chi-tiet="${id}"]`);
 
 test.describe('Đặt hàng, validation, chống bấm đúp và an toàn giao diện (UI Mock)', () => {
+  test('Tải lịch sử đơn hàng và hiển thị thao tác hủy theo trạng thái', async ({ page }) => {
+    await installApiMocks(page, {
+      user: TEST_USER,
+      orders: [
+        { MaHD: 'HD-WAIT', Ngaylap: '2026-12-12', trangThai: 'cho_xac_nhan', tong: 25000, dongHang: [] },
+        { MaHD: 'HD-SHIP', Ngaylap: '2026-12-12', trangThai: 'dang_giao', tong: 25000, dongHang: [] },
+        { MaHD: 'HD-DONE', Ngaylap: '2026-12-12', trangThai: 'hoan_thanh', tong: 25000, dongHang: [] },
+      ],
+    });
+    await page.goto('/');
+    await page.locator('[data-xem="don-hang"]').first().click();
+
+    const donCho = page.locator('[data-ma-don-hang="HD-WAIT"]');
+    const donDangGiao = page.locator('[data-ma-don-hang="HD-SHIP"]');
+    const donHoanThanh = page.locator('[data-ma-don-hang="HD-DONE"]');
+    await expect(donCho).toBeVisible();
+    await expect(donDangGiao).toBeVisible();
+    await expect(donHoanThanh).toBeVisible();
+    await expect(donCho.locator('[data-huy-don-hang]')).toBeEnabled();
+    await expect(donDangGiao.locator('[data-huy-don-hang]')).toBeDisabled();
+    await expect(donHoanThanh.locator('[data-huy-don-hang]')).toHaveCount(0);
+  });
+
   test('TC_13 Chặn đặt hàng khi chưa đăng nhập và từ chối form nhận hàng sai định dạng', async ({ page }) => {
     await openStore(page);
     await openCartPage(page);

@@ -1456,11 +1456,16 @@ function veDonHang() {
         : danhSach.length
           ? danhSach
               .map((don) => {
+                const trangThai = don.trangThai || "";
+                const coTheHuy = ["cho_xac_nhan", "dang_xu_ly"].includes(
+                  trangThai,
+                );
+                const dangGiao = trangThai === "dang_giao";
                 const mauTrangThai = ["da_huy", "da_hoan_hang"].includes(
-                  don.trangThai,
+                  trangThai,
                 )
                   ? "border-red-800 bg-red-950/50 text-red-300"
-                  : don.trangThai === "hoan_thanh"
+                  : trangThai === "hoan_thanh"
                     ? "border-emerald-800 bg-emerald-950/40 text-emerald-300"
                     : "border-amber-800 bg-amber-950/40 text-amber-300";
                 const huongDan = don.thongTinChuyenKhoan;

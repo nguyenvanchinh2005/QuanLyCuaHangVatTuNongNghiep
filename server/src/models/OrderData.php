@@ -227,9 +227,10 @@ final class OrderData
             // 7. Lưu từng món vào cthoadon và trừ tồn kho sanpham.Soluong trong cùng Transaction
             $taoChiTiet = $this->database->prepare(
                 'INSERT INTO cthoadon (MaHD, MaSP, SlBan, GiaBan, Giamgia, ThanhTien)
-                 SELECT :maHD, MaSP, :soLuongLuu, Giaban, 0.00, Giaban * :soLuongTinh
-                 FROM sanpham
-                 WHERE MaSP = :maSP'
+                 VALUES (
+                    :maHD, :maSP, :soLuongLuu, :giaBan, 0.00,
+                    :giaBanThanhTien * :soLuongTinh
+                 )'
             );
             $truTonKho = $this->database->prepare(
                 'UPDATE sanpham
@@ -240,9 +241,11 @@ final class OrderData
             foreach ($donHang['dongHang'] as $dongHang) {
                 $taoChiTiet->execute([
                     'maHD' => $maHD,
-                    'soLuongLuu' => $dongHang['SlBan'],
-                    'soLuongTinh' => $dongHang['SlBan'],
                     'maSP' => $dongHang['MaSP'],
+                    'soLuongLuu' => $dongHang['SlBan'],
+                    'giaBan' => $sanPham[$dongHang['MaSP']]['Giaban'],
+                    'giaBanThanhTien' => $sanPham[$dongHang['MaSP']]['Giaban'],
+                    'soLuongTinh' => $dongHang['SlBan'],
                 ]);
                 if ($taoChiTiet->rowCount() !== 1) {
                     throw new OrderException(
