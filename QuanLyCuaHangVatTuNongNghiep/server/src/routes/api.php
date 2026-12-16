@@ -56,6 +56,158 @@ $tuChoiPhuongThuc = static function (string $choPhep): void {
     ], 405);
 };
 
+// Nhận diện cây và bệnh cây bằng dịch vụ AI FastAPI
+if ($duongDan === '/api/nhan-dien') {
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('POST');
+        return;
+    }
+
+    if (!Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    if (!isset($_FILES['anh']) || $_FILES['anh']['error'] !== UPLOAD_ERR_OK) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Chưa có ảnh hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    $tepAnh = $_FILES['anh'];
+    $tenAnh = basename((string) $tepAnh['name']);
+    $duoiAnh = strtolower(pathinfo($tenAnh, PATHINFO_EXTENSION));
+
+    if (!in_array($duoiAnh, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Chỉ hỗ trợ JPG, JPEG, PNG hoặc WEBP.',
+        ], 400);
+        return;
+    }
+
+    if (!is_uploaded_file((string) $tepAnh['tmp_name'])) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Ảnh tải lên không hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    if ((int) $tepAnh['size'] > 10 * 1024 * 1024) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Ảnh vượt quá dung lượng tối đa 10 MB.',
+        ], 413);
+        return;
+    }
+
+    $mimeType = strtolower((string) ($tepAnh['type'] ?? ''));
+
+    if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Nội dung tải lên không phải ảnh hợp lệ.',
+        ], 400);
+        return;
+    }
+
+    $curl = curl_init('http://127.0.0.1:8001/nhan-dien');
+    curl_setopt_array($curl, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => [
+            'anh' => new CURLFile(
+                (string) $tepAnh['tmp_name'],
+                is_string($mimeType) ? $mimeType : 'application/octet-stream',
+                $tenAnh
+            ),
+        ],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 30,
+    ]);
+
+    $phanHoi = curl_exec($curl);
+    $maHttp = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $loiCurl = curl_error($curl);
+
+    if (!is_string($phanHoi) || $loiCurl !== '') {
+        error_log('[Nhan dien AI] curl: ' . ($loiCurl !== '' ? $loiCurl : 'khong co phan hoi'));
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Không thể kết nối tới dịch vụ AI.',
+        ], 503);
+        return;
+    }
+
+    $duLieuAi = json_decode($phanHoi, true);
+
+    if (!is_array($duLieuAi) || $maHttp >= 400) {
+        error_log(sprintf(
+            '[Nhan dien AI] HTTP %d: %s',
+            $maHttp,
+            is_string($phanHoi) ? substr($phanHoi, 0, 1000) : 'khong co phan hoi'
+        ));
+        JsonResponse::gui([
+            'thanhCong' => false,
+            'thongBao' => 'Dịch vụ AI không trả kết quả hợp lệ.',
+        ], 502);
+        return;
+    }
+
+    $maBenh = (string) ($duLieuAi['tinhTrang'] ?? '');
+    $sanPhamGoiY = [];
+    $thongTinBenh = null;
+
+    if ($maBenh !== '') {
+        $cauTruyVan = $ketNoi()->prepare(
+            'SELECT bs.MaBenh, bs.TenBenh,
+                    s.MaSP, s.TenSP, s.Giaban, s.Soluong, s.DviTinh,
+                    s.DaAn,
+                    EXISTS (
+                        SELECT 1 FROM hinhanhsanpham i WHERE i.MaSP = s.MaSP
+                    ) AS CoHinhAnh
+             FROM benh_sanpham bs
+             INNER JOIN sanpham s
+               ON s.MaSP COLLATE utf8mb4_unicode_ci
+                = bs.MaSP COLLATE utf8mb4_unicode_ci
+             WHERE bs.MaBenh COLLATE utf8mb4_unicode_ci
+               = :maBenh COLLATE utf8mb4_unicode_ci
+               AND s.DaAn = 0
+             ORDER BY s.TenSP, s.MaSP'
+        );
+        $cauTruyVan->execute([':maBenh' => $maBenh]);
+        $cacDong = $cauTruyVan->fetchAll();
+
+        foreach ($cacDong as $dong) {
+            if ($thongTinBenh === null) {
+                $thongTinBenh = [
+                    'MaBenh' => (string) $dong['MaBenh'],
+                    'TenBenh' => (string) $dong['TenBenh'],
+                ];
+            }
+
+            $sanPhamGoiY[] = [
+                'MaSP' => (string) $dong['MaSP'],
+                'TenSP' => (string) $dong['TenSP'],
+                'Giaban' => $dong['Giaban'] === null ? null : (int) $dong['Giaban'],
+                'Soluong' => $dong['Soluong'] === null ? null : (int) $dong['Soluong'],
+                'DviTinh' => (string) ($dong['DviTinh'] ?? ''),
+                'anh' => (bool) $dong['CoHinhAnh']
+                    ? '/api/san-pham/' . rawurlencode((string) $dong['MaSP']) . '/hinh-anh'
+                    : null,
+            ];
+        }
+    }
+
+    $duLieuAi['thongTinBenh'] = $thongTinBenh;
+    $duLieuAi['sanPhamGoiY'] = $sanPhamGoiY;
+
+    JsonResponse::gui($duLieuAi);
+    return;
+}
+
 $taoDieuKhienSanPham = static fn (): ProductController => new ProductController(
     new Product($ketNoi()),
     new ActivityLog($ketNoi())
@@ -409,7 +561,46 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
     return;
 }
 
+// ---------- Nhà cung cấp (dùng cho form quản lý sản phẩm: chỉ nhân viên/admin) ----------
+if ($duongDan === '/api/nha-cung-cap') {
+    if ($phuongThuc === 'GET') {
+        if (!Auth::yeuCauMotTrongCacQuyen(['san_pham.them', 'san_pham.sua', 'quan_tri.xem'])) {
+            return;
+        }
+        $taoDieuKhienSanPham()->hienThiNhaCungCap();
+        return;
+    }
+
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('GET, POST');
+        return;
+    }
+
+    if (!Auth::yeuCauMotTrongCacQuyen(['san_pham.them', 'san_pham.sua']) || !Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienSanPham()->taoNhaCungCap($duLieu);
+    }
+    return;
+}
+
 // ---------- Sản phẩm ----------
+if ($duongDan === '/api/san-pham/ma-goi-y') {
+    if ($phuongThuc !== 'GET') {
+        $tuChoiPhuongThuc('GET');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('san_pham.them')) {
+        return;
+    }
+
+    $taoDieuKhienSanPham()->goiYMaSanPham();
+    return;
+}
+
 if ($duongDan === '/api/san-pham') {
     if ($phuongThuc === 'GET') {
         // Chỉ nhân viên/admin mới được xem cả sản phẩm đã ẩn (?tatca=1).
@@ -437,11 +628,18 @@ if (preg_match('#^/api/san-pham/([^/]+)(/hinh-anh|/an|/khoi-phuc)?$#D', $duongDa
     $hauTo = $khop[2] ?? '';
 
     if ($hauTo === '/hinh-anh') {
-        if ($phuongThuc !== 'GET') {
-            $tuChoiPhuongThuc('GET');
+        if ($phuongThuc === 'GET') {
+            $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
             return;
         }
-        $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
+        if ($phuongThuc !== 'POST') {
+            $tuChoiPhuongThuc('GET, POST');
+            return;
+        }
+        if (!Auth::yeuCauMotTrongCacQuyen(['san_pham.them', 'san_pham.sua']) || !Auth::kiemTraTokenCsrf()) {
+            return;
+        }
+        $taoDieuKhienSanPham()->taiLenHinhAnh($maSP);
         return;
     }
 

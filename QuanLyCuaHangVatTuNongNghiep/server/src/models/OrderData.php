@@ -12,12 +12,6 @@ final class OrderData
         'da_hoan_hang' => [],
     ];
 
-    /**
-     * Tự động xác nhận đơn COD ngay khi đặt (COD không có khoản tiền nào cần kiểm tra trước).
-     * Đặt false nếu muốn đơn COD cũng phải chờ người xử lý.
-     */
-    private const TU_XAC_NHAN_COD = true;
-
     public function __construct(private PDO $database)
     {
     }
@@ -81,11 +75,6 @@ final class OrderData
                     :phuongThuc, :trangThai, :trangThaiThanhToan
                 )'
             );
-            // Đơn COD được xác nhận tự động; đơn VNPay/chuyển khoản chờ kiểm tra thanh toán
-            // (VNPay: do cổng thanh toán báo về; chuyển khoản: admin xác nhận đã nhận tiền).
-            $trangThaiBanDau = ($donHang['phuongThucThanhToan'] === 'cod' && self::TU_XAC_NHAN_COD)
-                ? 'dang_xu_ly'
-                : 'cho_xac_nhan';
             $maHD = '';
             $taoThanhCong = false;
             for ($lanThu = 0; $lanThu < 8; $lanThu++) {
@@ -98,7 +87,7 @@ final class OrderData
                         'sdtNhan' => $donHang['soDienThoai'],
                         'diaChiGiao' => $donHang['diaChiGiao'],
                         'phuongThuc' => $donHang['phuongThucThanhToan'],
-                        'trangThai' => $trangThaiBanDau,
+                        'trangThai' => 'cho_xac_nhan',
                         'trangThaiThanhToan' => 'cho_thanh_toan',
                     ]);
                     $taoThanhCong = true;
@@ -299,15 +288,13 @@ final class OrderData
                         'Không thể chuyển đơn hàng từ trạng thái hiện tại sang trạng thái này.'
                     );
                 }
-                // Đơn trả trước (VNPay, chuyển khoản) phải được kiểm tra thanh toán trước khi xử lý.
-                // Việc "xác nhận đơn" không làm thủ công: nó tự xảy ra khi thanh toán được xác nhận.
-                if (in_array($phuongThuc, ['vnpay', 'bank_transfer'], true)
+                if ($phuongThuc === 'vnpay'
                     && $thanhToanHienTai === 'cho_thanh_toan'
                     && in_array($trangThaiMoi, ['dang_xu_ly', 'dang_giao', 'hoan_thanh'], true)) {
                     throw new OrderException(
                         'payment_required',
                         409,
-                        'Đơn VNPay/chuyển khoản phải được xác nhận thanh toán trước khi xử lý.'
+                        'Đơn VNPay phải được thanh toán trước khi xử lý.'
                     );
                 }
 
@@ -337,7 +324,7 @@ final class OrderData
             }
 
             if ($trangThaiThanhToanMoi === 'da_thanh_toan') {
-                if (!in_array($phuongThuc, ['cod', 'bank_transfer'], true)) {
+                if (!in_array($phuongThuc, ['cod'], true)) {
                     throw new OrderException(
                         'invalid_payment_transition',
                         409,
@@ -366,10 +353,6 @@ final class OrderData
                     );
                 }
                 $thanhToanHienTai = 'da_thanh_toan';
-                // Đã kiểm tra tiền về => tự động xác nhận đơn chuyển khoản.
-                if ($phuongThuc === 'bank_transfer' && $trangThaiHienTai === 'cho_xac_nhan') {
-                    $trangThaiHienTai = 'dang_xu_ly';
-                }
             } elseif ($trangThaiThanhToanMoi === 'da_hoan_tien'
                 && $thanhToanHienTai !== 'da_hoan_tien') {
                 if ($thanhToanHienTai !== 'cho_hoan_tien') {

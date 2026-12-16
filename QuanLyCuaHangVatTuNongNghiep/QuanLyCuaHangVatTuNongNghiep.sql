@@ -16,6 +16,33 @@ CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 
 
 USE `quanlycuahangvattunongnghiep`;
 
+/*Table structure for table `benh_sanpham` */
+
+DROP TABLE IF EXISTS `benh_sanpham`;
+
+CREATE TABLE `benh_sanpham` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `MaBenh` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `TenBenh` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `MaSP` varchar(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_benh_sanpham` (`MaBenh`,`MaSP`),
+  KEY `idx_benh` (`MaBenh`),
+  KEY `idx_sanpham` (`MaSP`),
+  CONSTRAINT `FK_benh_sanpham_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/*Data for the table `benh_sanpham` */
+
+insert  into `benh_sanpham`(`ID`,`MaBenh`,`TenBenh`,`MaSP`) values 
+(1,'caChuaDom','Bệnh đốm trên cà chua','SP026'),
+(2,'caPheThanThu','Bệnh thán thư cà phê','SP029'),
+(3,'khoaiTayThoi','Bệnh thối khoai tây','SP032'),
+(4,'luaDaoOn','Bệnh đạo ôn lúa','SP031'),
+(5,'luaKhoVan','Bệnh khô vằn lúa','SP030'),
+(6,'mongToiDomMatCua','Bệnh đốm mắt cua trên mồng tơi','SP029'),
+(7,'otBoTri','Bọ trĩ trên ớt','SP025');
+
 /*Table structure for table `cthoadon` */
 
 DROP TABLE IF EXISTS `cthoadon`;
@@ -136,7 +163,10 @@ insert  into `hinhanhsanpham`(`MaAnh`,`MaSP`,`DuongDan`,`MoTa`) values
 ('HA026','SP026','images/products/SP026_1.jpg','Ảnh sản phẩm SP026'),
 ('HA027','SP027','images/products/SP027_1.jpg','Ảnh sản phẩm SP027'),
 ('HA028','SP028','images/products/SP028_1.jpg','Ảnh sản phẩm SP028'),
-('HA029','SP029','images/products/SP029_1.jpg','Ảnh sản phẩm SP029');
+('HA029','SP029','images/products/SP029_1.jpg','Ảnh sản phẩm SP029'),
+('HA030','SP030','images/products/SP030_1.jpg','Ảnh sản phẩm SP030'),
+('HA031','SP031','images/products/SP031_1.jpg','Ảnh sản phẩm SP031'),
+('HA032','SP032','images/products/SP032_1.jpg','Ảnh sản phẩm SP032');
 
 /*Table structure for table `hoadon` */
 
@@ -166,10 +196,10 @@ CREATE TABLE `hoadon` (
 /*Data for the table `hoadon` */
 
 insert  into `hoadon`(`MaHD`,`Ngaylap`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
-('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD001','2026-10-01','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD002','2026-10-02','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('HD003','2026-10-03','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
@@ -220,7 +250,7 @@ CREATE TABLE `lichsu_tuongtac` (
   KEY `idx_lstuongtac_thoigian` (`ThoiGian`),
   CONSTRAINT `fk_lstuongtac_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_lstuongtac_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `lichsu_tuongtac` */
 
@@ -235,7 +265,11 @@ insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLa
 (8,'KH001',NULL,'SP002','xem',1,'2026-12-02 14:11:05'),
 (9,'KH001',NULL,'SP015','xem',1,'2026-12-02 14:11:09'),
 (10,'KH001',NULL,'SP027','xem',1,'2026-12-02 14:11:12'),
-(11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23');
+(11,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP009','xem',1,'2026-12-02 14:13:23'),
+(12,'KH001',NULL,'SP032','xem',1,'2026-12-06 20:16:03'),
+(13,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP015','xem',1,'2026-12-07 12:40:13'),
+(14,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP011','xem',1,'2026-12-07 15:18:09'),
+(15,NULL,'2f70ca64-dc01-0c3e-5573-cfb8793fe772','SP029','xem',1,'2026-12-12 15:36:43');
 
 /*Table structure for table `ncc` */
 
@@ -280,7 +314,8 @@ insert  into `ncc`(`MaNCC`,`TenNCC`,`Diachi`,`SDT`) values
 ('NCC26','Công ty TNHH Tô Đăng Khoa','292 Phạm Văn Đồng, Phường 1, Quận Gò Vấp, TP.HCM','0835885678'),
 ('NCC27','Công ty TNHH Ngân Anh','378/4 Điện Biên Phủ, Phường 11, Quận 10, TP.HCM','0838327127'),
 ('NCC28','Công ty TNHH Corteva Agriscience','Lầu 14, Tòa nhà MPlaza Saigon, 39 Lê Duẩn, P. Bến Nghé, Quận 1, TP.HCM','1800588808'),
-('NCC29','Công ty TNHH Bayer Việt Nam','Lô 118/4, KCN Amata, Phường Long Bình, TP. Biên Hòa, Đồng Nai','0838450828');
+('NCC29','Công ty TNHH Bayer Việt Nam','Lô 118/4, KCN Amata, Phường Long Bình, TP. Biên Hòa, Đồng Nai','0838450828'),
+('NCC30','Công ty CP Khử trùng Việt Nam (VFC)','Số 29 Tôn Đức Thắng, Phường Sài Gòn (Quận 1), TP.HCM','02838228097');
 
 /*Table structure for table `nhanvien` */
 
@@ -394,7 +429,10 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 ('SP026','Thuốc trị thối nhũn PONER - 40TB','NCC26','Gói',11000.00,1600,0),
 ('SP027','NeemNim Ấn Độ (100ml)','NCC27','Chai',69000.00,390,0),
 ('SP028','Thuốc trừ sâu RADIANT 60SC (15ml)','NCC28','Gói',44000.00,950,0),
-('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0);
+('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0),
+('SP030','Thuốc trừ bệnh ANVIL 5SC (100ML)','NCC30','Chai',47000.00,10,0),
+('SP031','Thuốc trừ nấm bệnh Amistar Top 325SC (100ML)','NCC30','Chai',205000.00,10,0),
+('SP032','Chế phẩm Trichoderma Humic Plus SFARM (1kg)','NCC02','Gói',89000.00,10,0);
 
 /*Table structure for table `taikhoan` */
 
@@ -498,6 +536,563 @@ CREATE TABLE `xacnhan_email` (
 
 insert  into `xacnhan_email`(`Email`,`token_hash`,`tao_luc`,`het_han_luc`) values 
 ('chinhxipo01@gmail.com','8897da5f9922635f018933b784e5cf7fbfc0e5a48841fb2fd7ed1339fca0848a','2026-11-16 17:48:33','2026-11-16 17:58:33');
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_bi` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_bi` BEFORE INSERT ON `cthoadon` FOR EACH ROW BEGIN
+    -- Nếu giảm giá bị NULL thì mặc định bằng 0
+    IF NEW.Giamgia IS NULL THEN
+        SET NEW.Giamgia = 0;
+    END IF;
+    -- Kiểm tra mức giảm giá hợp lệ
+    IF NEW.Giamgia < 0 OR NEW.Giamgia > 100 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Giam gia phai tu 0 den 100';
+    END IF;
+    -- Tự động tính thành tiền
+    SET NEW.ThanhTien = ROUND(NEW.SlBan * NEW.GiaBan * (1 - NEW.Giamgia / 100), 2);
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_ai` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_ai` AFTER INSERT ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = NEW.MaHD));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_ai` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_ai` AFTER INSERT ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_TinhTongTienHoaDon(NEW.MaHD);
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_bu` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_bu` BEFORE UPDATE ON `cthoadon` FOR EACH ROW BEGIN
+    -- Nếu giảm giá bị NULL thì mặc định bằng 0
+    IF NEW.Giamgia IS NULL THEN
+        SET NEW.Giamgia = 0;
+    END IF;
+    -- Kiểm tra mức giảm giá hợp lệ
+    IF NEW.Giamgia < 0 OR NEW.Giamgia > 100 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Giam gia phai tu 0 den 100';
+    END IF;
+    -- Tự động tính thành tiền
+    SET NEW.ThanhTien = ROUND(NEW.SlBan * NEW.GiaBan * (1 - NEW.Giamgia / 100), 2);
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_au` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_au` AFTER UPDATE ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = OLD.MaHD));
+    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = NEW.MaHD));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_au` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_au` AFTER UPDATE ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_TinhTongTienHoaDon(OLD.MaHD);
+    IF OLD.MaHD <> NEW.MaHD THEN
+        CALL sp_TinhTongTienHoaDon(NEW.MaHD);
+    END IF;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_ad` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_ad` AFTER DELETE ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = OLD.MaHD));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `cthoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_ad` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_ad` AFTER DELETE ON `cthoadon` FOR EACH ROW BEGIN
+    CALL sp_TinhTongTienHoaDon(OLD.MaHD);
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `ctpnhap` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_ai` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_ai` AFTER INSERT ON `ctpnhap` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = NEW.MaPN));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `ctpnhap` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_au` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_au` AFTER UPDATE ON `ctpnhap` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = OLD.MaPN));
+    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = NEW.MaPN));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `ctpnhap` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_ad` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_ad` AFTER DELETE ON `ctpnhap` FOR EACH ROW BEGIN
+    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = OLD.MaPN));
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `hoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_hoadon_au` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_hoadon_au` AFTER UPDATE ON `hoadon` FOR EACH ROW BEGIN
+    IF NOT (OLD.Ngaylap <=> NEW.Ngaylap) OR NOT (OLD.TrangThai <=> NEW.TrangThai) THEN
+        CALL sp_CapNhatHoaDon(NEW.MaHD, OLD.Ngaylap);
+        IF OLD.Ngaylap <> NEW.Ngaylap THEN
+            CALL sp_CapNhatHoaDon(NEW.MaHD, NEW.Ngaylap);
+        END IF;
+    END IF;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `hoadon` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_hoadon_bd` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_hoadon_bd` BEFORE DELETE ON `hoadon` FOR EACH ROW BEGIN
+    DELETE FROM cthoadon WHERE MaHD = OLD.MaHD;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `pnhap` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_pnhap_au` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_pnhap_au` AFTER UPDATE ON `pnhap` FOR EACH ROW BEGIN
+    IF NOT (OLD.Ngaynhap <=> NEW.Ngaynhap) THEN
+        CALL sp_CapNhatPhieuNhap(NEW.MaPN, OLD.Ngaynhap);
+        CALL sp_CapNhatPhieuNhap(NEW.MaPN, NEW.Ngaynhap);
+    END IF;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `pnhap` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_pnhap_bd` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_pnhap_bd` BEFORE DELETE ON `pnhap` FOR EACH ROW BEGIN
+    DELETE FROM ctpnhap WHERE MaPN = OLD.MaPN;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `sanpham` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_sanpham_ai` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_sanpham_ai` AFTER INSERT ON `sanpham` FOR EACH ROW BEGIN
+    INSERT IGNORE INTO tonkho (Namthang, MaSP, SlBandau)
+    VALUES (DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY), NEW.MaSP, NEW.Soluong);
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `tonkho` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_tonkho_bi` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_tonkho_bi` BEFORE INSERT ON `tonkho` FOR EACH ROW BEGIN
+    SET NEW.Namthang = DATE_SUB(NEW.Namthang, INTERVAL DAYOFMONTH(NEW.Namthang) - 1 DAY);
+    SET NEW.SlConlai = NEW.SlBandau + NEW.SlNhap - NEW.SlBan;
+END */$$
+
+
+DELIMITER ;
+
+/* Trigger structure for table `tonkho` */
+
+DELIMITER $$
+
+/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_tonkho_bu` */$$
+
+/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_tonkho_bu` BEFORE UPDATE ON `tonkho` FOR EACH ROW BEGIN
+    SET NEW.Namthang = DATE_SUB(NEW.Namthang, INTERVAL DAYOFMONTH(NEW.Namthang) - 1 DAY);
+    SET NEW.SlConlai = NEW.SlBandau + NEW.SlNhap - NEW.SlBan;
+END */$$
+
+
+DELIMITER ;
+
+/*!50106 set global event_scheduler = 1*/;
+
+/* Event structure for event `ev_ChuyenThangTonKho` */
+
+/*!50106 DROP EVENT IF EXISTS `ev_ChuyenThangTonKho`*/;
+
+DELIMITER $$
+
+/*!50106 CREATE DEFINER=`root`@`localhost` EVENT `ev_ChuyenThangTonKho` ON SCHEDULE EVERY 1 MONTH STARTS '2027-01-01 00:00:05' ON COMPLETION NOT PRESERVE ENABLE DO CALL sp_TaoTonKhoThang(CURDATE()) */$$
+DELIMITER ;
+
+/* Function  structure for function  `fn_TinhVaoKho` */
+
+/*!50003 DROP FUNCTION IF EXISTS `fn_TinhVaoKho` */;
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` FUNCTION `fn_TinhVaoKho`(
+    p_trangthai VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS tinyint
+    NO SQL
+    DETERMINISTIC
+BEGIN
+    RETURN IF(p_trangthai IN ('hoan_thanh'), 1, 0);
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_CapNhat` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_CapNhat` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_CapNhat`(
+    IN p_masp VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    IN p_ngay DATE)
+BEGIN
+    DECLARE v_thang DATE;
+    IF p_masp IS NOT NULL AND p_ngay IS NOT NULL THEN
+        SET v_thang = DATE_SUB(p_ngay, INTERVAL DAYOFMONTH(p_ngay) - 1 DAY);
+        CALL sp_TinhLaiTonKho(p_masp, v_thang);
+        CALL sp_TinhLaiDoanhThu(p_masp, v_thang);
+    END IF;
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_CapNhatHoaDon` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_CapNhatHoaDon` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_CapNhatHoaDon`(
+    IN p_mahd VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    IN p_ngay DATE)
+BEGIN
+    DECLARE v_masp VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    SET v_masp = (SELECT MIN(MaSP) FROM cthoadon WHERE MaHD = p_mahd);
+    WHILE v_masp IS NOT NULL DO
+        CALL sp_CapNhat(v_masp, p_ngay);
+        SET v_masp = (SELECT MIN(MaSP) FROM cthoadon WHERE MaHD = p_mahd AND MaSP > v_masp);
+    END WHILE;
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_CapNhatPhieuNhap` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_CapNhatPhieuNhap` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_CapNhatPhieuNhap`(
+    IN p_mapn VARCHAR(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    IN p_ngay DATE)
+BEGIN
+    DECLARE v_masp VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    SET v_masp = (SELECT MIN(MaSP) FROM ctpnhap WHERE MaPN = p_mapn);
+    WHILE v_masp IS NOT NULL DO
+        CALL sp_CapNhat(v_masp, p_ngay);
+        SET v_masp = (SELECT MIN(MaSP) FROM ctpnhap WHERE MaPN = p_mapn AND MaSP > v_masp);
+    END WHILE;
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_TaoTonKhoThang` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_TaoTonKhoThang` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_TaoTonKhoThang`(IN p_thang DATE)
+BEGIN
+    SET p_thang = DATE_SUB(p_thang, INTERVAL DAYOFMONTH(p_thang) - 1 DAY);
+    INSERT IGNORE INTO tonkho (Namthang, MaSP, SlBandau, SlNhap, SlBan)
+    SELECT p_thang, t.MaSP, t.SlConlai, 0, 0
+      FROM tonkho t
+     WHERE t.Namthang = (SELECT MAX(x.Namthang) FROM tonkho x
+                          WHERE x.MaSP = t.MaSP AND x.Namthang < p_thang);
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_TinhLaiDoanhThu` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_TinhLaiDoanhThu` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_TinhLaiDoanhThu`(
+    IN p_masp  VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    IN p_thang DATE)
+BEGIN
+    DECLARE v_thang DATE;
+    DECLARE v_dt, v_giavon DECIMAL(18,2);
+    DECLARE v_sl INT;
+    SET v_thang = p_thang;
+    WHILE v_thang IS NOT NULL DO
+        SELECT IFNULL(SUM(ct.ThanhTien), 0), IFNULL(SUM(ct.SlBan), 0)
+          INTO v_dt, v_sl
+          FROM cthoadon ct JOIN hoadon h ON h.MaHD = ct.MaHD
+         WHERE ct.MaSP = p_masp
+           AND h.TrangThai = 'hoan_thanh'
+           AND h.Ngaylap >= v_thang
+           AND h.Ngaylap <  DATE_ADD(v_thang, INTERVAL 1 MONTH);
+        -- giá vốn bình quân gia quyền đến hết tháng v_thang
+        SELECT IFNULL(SUM(c.SlNhap * c.Gianhap) / NULLIF(SUM(c.SlNhap), 0), 0)
+          INTO v_giavon
+          FROM ctpnhap c JOIN pnhap p ON p.MaPN = c.MaPN
+         WHERE c.MaSP = p_masp
+           AND p.Ngaynhap < DATE_ADD(v_thang, INTERVAL 1 MONTH);
+        IF v_sl = 0 AND v_dt = 0 THEN
+            DELETE FROM doanhthu WHERE Thang = v_thang AND MaSP = p_masp;
+        ELSE
+            INSERT INTO doanhthu (Thang, MaSP, Doanhthu, Loinhuan)
+            VALUES (v_thang, p_masp, v_dt, v_dt - v_sl * v_giavon)
+            ON DUPLICATE KEY UPDATE Doanhthu = VALUES(Doanhthu),
+                                    Loinhuan = VALUES(Loinhuan);
+        END IF;
+        -- tháng kế tiếp có doanh thu hoặc có bán hàng
+        SET v_thang = (SELECT MIN(m) FROM (
+                          SELECT Thang AS m FROM doanhthu WHERE MaSP = p_masp
+                          UNION
+                          SELECT DATE_SUB(h.Ngaylap, INTERVAL DAYOFMONTH(h.Ngaylap) - 1 DAY)
+                            FROM hoadon h JOIN cthoadon ct ON ct.MaHD = h.MaHD
+                           WHERE ct.MaSP = p_masp
+                             AND h.TrangThai = 'hoan_thanh'
+                       ) x WHERE m > v_thang);
+    END WHILE;
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_TinhLaiTatCa` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_TinhLaiTatCa` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_TinhLaiTatCa`()
+BEGIN
+    DECLARE v_masp VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE v_thang DATE;
+    -- (a) Khởi tạo tồn đầu kỳ: với mỗi sản phẩm chưa có dòng tồn kho nào ở tháng
+    --     phát sinh đầu tiên (hoặc trước đó), tạo dòng ở tháng đó. Tồn đầu được suy
+    --     ngược từ sanpham.Soluong (số tồn hiện tại):
+    --       tồn đầu = Soluong hiện tại + tổng đã bán - tổng đã nhập
+    INSERT INTO tonkho (Namthang, MaSP, SlBandau)
+    SELECT q.thang, q.MaSP, q.dau
+      FROM (SELECT COALESCE(LEAST(b.thang, n.thang), b.thang, n.thang,
+                            DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY)) AS thang,
+                   s.MaSP,
+                   s.Soluong + IFNULL(b.sl, 0) - IFNULL(n.sl, 0) AS dau
+              FROM sanpham s
+              LEFT JOIN (SELECT ct.MaSP,
+                                MIN(DATE_SUB(h.Ngaylap, INTERVAL DAYOFMONTH(h.Ngaylap) - 1 DAY)) AS thang,
+                                SUM(ct.SlBan) AS sl
+                           FROM cthoadon ct JOIN hoadon h ON h.MaHD = ct.MaHD
+                          WHERE fn_TinhVaoKho(h.TrangThai) = 1
+                          GROUP BY ct.MaSP) b ON b.MaSP = s.MaSP
+              LEFT JOIN (SELECT c.MaSP,
+                                MIN(DATE_SUB(p.Ngaynhap, INTERVAL DAYOFMONTH(p.Ngaynhap) - 1 DAY)) AS thang,
+                                SUM(c.SlNhap) AS sl
+                           FROM ctpnhap c JOIN pnhap p ON p.MaPN = c.MaPN
+                          GROUP BY c.MaSP) n ON n.MaSP = s.MaSP) q
+     WHERE NOT EXISTS (SELECT 1 FROM tonkho t
+                        WHERE t.MaSP = q.MaSP AND t.Namthang <= q.thang);
+    -- (a2) Chuẩn hóa ThanhTien dữ liệu cũ (trigger BEFORE UPDATE tự tính lại).
+    --      Phải chạy SAU bước (a) để tồn đầu kỳ đã được khởi tạo đúng.
+    UPDATE cthoadon SET ThanhTien = ROUND(SlBan * GiaBan * (1 - IFNULL(Giamgia, 0) / 100), 2);
+    -- (b) Tính lại tồn kho + doanh thu cho mọi (sản phẩm, tháng đầu tiên)
+    SET v_masp = (SELECT MIN(MaSP) FROM sanpham);
+    WHILE v_masp IS NOT NULL DO
+        SET v_thang = (SELECT MIN(m) FROM (
+                          SELECT Namthang AS m FROM tonkho WHERE MaSP = v_masp
+                          UNION SELECT Thang FROM doanhthu WHERE MaSP = v_masp
+                          UNION SELECT DATE_SUB(h.Ngaylap, INTERVAL DAYOFMONTH(h.Ngaylap) - 1 DAY)
+                                  FROM hoadon h JOIN cthoadon ct ON ct.MaHD = h.MaHD
+                                 WHERE ct.MaSP = v_masp
+                          UNION SELECT DATE_SUB(p.Ngaynhap, INTERVAL DAYOFMONTH(p.Ngaynhap) - 1 DAY)
+                                  FROM pnhap p JOIN ctpnhap c ON c.MaPN = p.MaPN
+                                 WHERE c.MaSP = v_masp
+                       ) z);
+        IF v_thang IS NOT NULL THEN
+            CALL sp_TinhLaiTonKho(v_masp, v_thang);
+            CALL sp_TinhLaiDoanhThu(v_masp, v_thang);
+        END IF;
+        SET v_masp = (SELECT MIN(MaSP) FROM sanpham WHERE MaSP > v_masp);
+    END WHILE;
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_TinhLaiTonKho` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_TinhLaiTonKho` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_TinhLaiTonKho`(
+    IN p_masp  VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    IN p_thang DATE)
+BEGIN
+    DECLARE v_thang DATE;
+    DECLARE v_dau, v_nhap, v_ban, v_goc INT;
+    -- Đảm bảo tháng đang xét có dòng trong tonkho.
+    -- Nếu tháng này sớm hơn dòng đầu tiên của sản phẩm (ghi nhận lùi ngày), dòng mới
+    -- kế thừa tồn đầu kỳ gốc của dòng sớm nhất hiện có (không để bằng 0, tránh mất tồn đầu).
+    SET v_goc = (SELECT SlBandau FROM tonkho WHERE MaSP = p_masp
+                  ORDER BY Namthang LIMIT 1);
+    INSERT IGNORE INTO tonkho (Namthang, MaSP, SlBandau)
+    VALUES (p_thang, p_masp, IFNULL(v_goc, 0));
+    SET v_thang = p_thang;
+    WHILE v_thang IS NOT NULL DO
+        -- Tồn đầu = tồn cuối của tháng gần nhất trước đó.
+        -- Nếu chưa có tháng trước (tháng đầu tiên) thì giữ tồn đầu kỳ đã có.
+        SET v_dau = (SELECT SlConlai FROM tonkho
+                     WHERE MaSP = p_masp AND Namthang < v_thang
+                     ORDER BY Namthang DESC LIMIT 1);
+        IF v_dau IS NULL THEN
+            SET v_dau = (SELECT SlBandau FROM tonkho
+                         WHERE MaSP = p_masp AND Namthang = v_thang);
+        END IF;
+        SET v_nhap = (SELECT IFNULL(SUM(c.SlNhap), 0)
+                      FROM ctpnhap c JOIN pnhap p ON p.MaPN = c.MaPN
+                      WHERE c.MaSP = p_masp
+                        AND p.Ngaynhap >= v_thang
+                        AND p.Ngaynhap <  DATE_ADD(v_thang, INTERVAL 1 MONTH));
+        SET v_ban = (SELECT IFNULL(SUM(ct.SlBan), 0)
+                     FROM cthoadon ct JOIN hoadon h ON h.MaHD = ct.MaHD
+                     WHERE ct.MaSP = p_masp
+                       AND fn_TinhVaoKho(h.TrangThai) = 1
+                       AND h.Ngaylap >= v_thang
+                       AND h.Ngaylap <  DATE_ADD(v_thang, INTERVAL 1 MONTH));
+        -- SlConlai do trigger BEFORE UPDATE tự tính
+        UPDATE tonkho
+           SET SlBandau = v_dau, SlNhap = v_nhap, SlBan = v_ban
+         WHERE MaSP = p_masp AND Namthang = v_thang;
+        -- sang tháng kế tiếp đã có dòng
+        SET v_thang = (SELECT MIN(Namthang) FROM tonkho
+                       WHERE MaSP = p_masp AND Namthang > v_thang);
+    END WHILE;
+    -- Đồng bộ số tồn hiện tại của sản phẩm = tồn cuối của tháng mới nhất trong tonkho
+    UPDATE sanpham s
+       SET s.Soluong = (SELECT t.SlConlai FROM tonkho t
+                         WHERE t.MaSP = p_masp ORDER BY t.Namthang DESC LIMIT 1)
+     WHERE s.MaSP = p_masp
+       AND EXISTS (SELECT 1 FROM tonkho t2 WHERE t2.MaSP = p_masp);
+END */$$
+DELIMITER ;
+
+/* Procedure structure for procedure `sp_TinhTongTienHoaDon` */
+
+/*!50003 DROP PROCEDURE IF EXISTS  `sp_TinhTongTienHoaDon` */;
+
+DELIMITER $$
+
+/*!50003 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_TinhTongTienHoaDon`(
+    -- bắt buộc khai báo bảng mã, nếu không sẽ lỗi "Illegal mix of collations"
+    IN p_mahd VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+)
+BEGIN
+    -- Đang xóa hóa đơn thì bỏ qua (không được UPDATE chính hóa đơn đó)
+    IF @dang_xoa_hoadon IS NULL THEN
+        UPDATE hoadon
+           SET TongTien = (SELECT IFNULL(SUM(ThanhTien), 0)
+                             FROM cthoadon
+                            WHERE MaHD = p_mahd)
+         WHERE MaHD = p_mahd;
+    END IF;
+END */$$
+DELIMITER ;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

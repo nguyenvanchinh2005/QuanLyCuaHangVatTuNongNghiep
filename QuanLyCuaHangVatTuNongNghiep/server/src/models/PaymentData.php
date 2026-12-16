@@ -242,15 +242,9 @@ final class PaymentData
                 ]);
 
                 $capNhatHoaDon = $this->database->prepare(
-                    // Thanh toán đã được kiểm tra (chữ ký, số tiền, mã phản hồi 00)
-                    // => tự động xác nhận đơn: Chờ xác nhận -> Đang xử lý.
                     'UPDATE hoadon
                      SET TrangThaiThanhToan = :trangThaiThanhToan,
-                         NgayThanhToan = COALESCE(NgayThanhToan, NOW()),
-                         TrangThai = CASE
-                             WHEN TrangThai = \'cho_xac_nhan\' THEN \'dang_xu_ly\'
-                             ELSE TrangThai
-                         END
+                         NgayThanhToan = COALESCE(NgayThanhToan, NOW())
                      WHERE MaHD = :maHD
                        AND TrangThaiThanhToan = :trangThaiCu'
                 );

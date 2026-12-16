@@ -10,7 +10,7 @@ final class Product
     public function danhSach(bool $kemDaAn = false): array
     {
         $cauTruyVan = $this->database->query(
-            'SELECT s.MaSP, s.TenSP, s.Giaban, s.Soluong, n.TenNCC, s.DviTinh, s.DaAn,
+            'SELECT s.MaSP, s.TenSP, s.Giaban, s.Soluong, s.MaNCC, n.TenNCC, s.DviTinh, s.DaAn,
                     EXISTS (
                         SELECT 1 FROM hinhanhsanpham i WHERE i.MaSP = s.MaSP
                     ) AS CoHinhAnh
@@ -26,7 +26,7 @@ final class Product
     public function timTheoMa(string $maSP, bool $kemDaAn = true): ?array
     {
         $cauTruyVan = $this->database->prepare(
-            'SELECT s.MaSP, s.TenSP, s.Giaban, s.Soluong, n.TenNCC, s.DviTinh, s.DaAn,
+            'SELECT s.MaSP, s.TenSP, s.Giaban, s.Soluong, s.MaNCC, n.TenNCC, s.DviTinh, s.DaAn,
                     EXISTS (
                         SELECT 1 FROM hinhanhsanpham i WHERE i.MaSP = s.MaSP
                     ) AS CoHinhAnh
@@ -56,6 +56,31 @@ final class Product
         return $duongDan === false || $duongDan === null || $duongDan === '' ? null : $duongDan;
     }
 
+    public function danhSachNhaCungCap(): array
+    {
+        $cauTruyVan = $this->database->query(
+            'SELECT MaNCC, TenNCC
+             FROM ncc
+             ORDER BY TenNCC ASC, MaNCC ASC'
+        );
+
+        return $cauTruyVan->fetchAll();
+    }
+
+    public function timMaNhaCungCapTheoMa(string $maNCC): ?string
+    {
+        $cauTruyVan = $this->database->prepare(
+            'SELECT MaNCC
+             FROM ncc
+             WHERE MaNCC = :maNCC
+             LIMIT 1'
+        );
+        $cauTruyVan->execute(['maNCC' => $maNCC]);
+        $ketQua = $cauTruyVan->fetchColumn();
+
+        return $ketQua === false ? null : (string) $ketQua;
+    }
+
     public function timMaNhaCungCapTheoTen(string $tenNCC): ?string
     {
         $cauTruyVan = $this->database->prepare(
@@ -68,6 +93,150 @@ final class Product
         $maNCC = $cauTruyVan->fetchColumn();
 
         return $maNCC === false ? null : (string) $maNCC;
+    }
+
+    public function goiYMaSanPhamTiepTheo(): string
+    {
+        $soLonNhat = (int) $this->database->query(
+            "SELECT COALESCE(MAX(CAST(SUBSTRING(MaSP, 3) AS UNSIGNED)), 0)
+             FROM sanpham
+             WHERE MaSP REGEXP '^SP[0-9]+$'"
+        )->fetchColumn();
+
+        for ($buoc = 1; $buoc <= 9999; $buoc++) {
+            $soMoi = $soLonNhat + $buoc;
+            $maGoiY = 'SP' . str_pad((string) $soMoi, 3, '0', STR_PAD_LEFT);
+            if (strlen($maGoiY) > 6) {
+                break;
+            }
+            if ($this->timTheoMa($maGoiY, true) === null) {
+                return $maGoiY;
+            }
+        }
+
+        return 'SP' . strtoupper(bin2hex(random_bytes(2)));
+    }
+
+    public function taoNhaCungCap(string $tenNCC, ?string $diaChi = null, ?string $sdt = null): array
+    {
+        $this->database->beginTransaction();
+        try {
+            $soLonNhat = (int) $this->database->query(
+                "SELECT COALESCE(MAX(CAST(SUBSTRING(MaNCC, 4) AS UNSIGNED)), 0)
+                 FROM ncc
+                 WHERE MaNCC REGEXP '^NCC[0-9]+$'
+                 FOR UPDATE"
+            )->fetchColumn();
+
+            $maNCC = '';
+            $kiemTra = $this->database->prepare('SELECT 1 FROM ncc WHERE MaNCC = :maNCC LIMIT 1');
+            for ($buoc = 1; $buoc <= 999; $buoc++) {
+                $ungVien = 'NCC' . str_pad((string) ($soLonNhat + $buoc), 2, '0', STR_PAD_LEFT);
+                if (strlen($ungVien) > 6) {
+                    break;
+                }
+                $kiemTra->execute(['maNCC' => $ungVien]);
+                if ($kiemTra->fetchColumn() === false) {
+                    $maNCC = $ungVien;
+                    break;
+                }
+            }
+
+            if ($maNCC === '') {
+                throw new RuntimeException('Không thể tạo mã nhà cung cấp mới.');
+            }
+
+            $them = $this->database->prepare(
+                'INSERT INTO ncc (MaNCC, TenNCC, Diachi, SDT)
+                 VALUES (:maNCC, :tenNCC, :diaChi, :sdt)'
+            );
+            $them->execute([
+                'maNCC' => $maNCC,
+                'tenNCC' => $tenNCC,
+                'diaChi' => $diaChi,
+                'sdt' => $sdt,
+            ]);
+
+            $this->database->commit();
+
+            return [
+                'MaNCC' => $maNCC,
+                'TenNCC' => $tenNCC,
+                'Diachi' => $diaChi,
+                'SDT' => $sdt,
+            ];
+        } catch (Throwable $loi) {
+            if ($this->database->inTransaction()) {
+                $this->database->rollBack();
+            }
+            throw $loi;
+        }
+    }
+
+    /**
+     * Lưu hoặc cập nhật ảnh chính của sản phẩm trong bảng hinhanhsanpham.
+     * Trả về đường dẫn ảnh cũ (nếu có và khác đường dẫn mới) để dọn tệp cũ.
+     */
+    public function luuHinhAnh(string $maSP, string $duongDan, ?string $moTa = null): ?string
+    {
+        $this->database->beginTransaction();
+        try {
+            $timCu = $this->database->prepare(
+                'SELECT MaAnh, DuongDan
+                 FROM hinhanhsanpham
+                 WHERE MaSP = :maSP
+                 ORDER BY MaAnh ASC
+                 LIMIT 1
+                 FOR UPDATE'
+            );
+            $timCu->execute(['maSP' => $maSP]);
+            $anhCu = $timCu->fetch();
+
+            $duongDanCu = null;
+            if ($anhCu !== false) {
+                $duongDanCu = (string) ($anhCu['DuongDan'] ?? '');
+                $capNhat = $this->database->prepare(
+                    'UPDATE hinhanhsanpham
+                     SET DuongDan = :duongDan, MoTa = :moTa
+                     WHERE MaAnh = :maAnh'
+                );
+                $capNhat->execute([
+                    'duongDan' => $duongDan,
+                    'moTa' => $moTa ?? ('Ảnh sản phẩm ' . $maSP),
+                    'maAnh' => $anhCu['MaAnh'],
+                ]);
+            } else {
+                $soLonNhat = (int) $this->database->query(
+                    "SELECT COALESCE(MAX(CAST(SUBSTRING(MaAnh, 3) AS UNSIGNED)), 0)
+                     FROM hinhanhsanpham
+                     WHERE MaAnh REGEXP '^HA[0-9]+$'
+                     FOR UPDATE"
+                )->fetchColumn();
+
+                $maAnh = 'HA' . str_pad((string) ($soLonNhat + 1), 3, '0', STR_PAD_LEFT);
+                $them = $this->database->prepare(
+                    'INSERT INTO hinhanhsanpham (MaAnh, MaSP, DuongDan, MoTa)
+                     VALUES (:maAnh, :maSP, :duongDan, :moTa)'
+                );
+                $them->execute([
+                    'maAnh' => $maAnh,
+                    'maSP' => $maSP,
+                    'duongDan' => $duongDan,
+                    'moTa' => $moTa ?? ('Ảnh sản phẩm ' . $maSP),
+                ]);
+            }
+
+            $this->database->commit();
+
+            return ($duongDanCu !== null && $duongDanCu !== '' && $duongDanCu !== $duongDan)
+                ? $duongDanCu
+                : null;
+        } catch (Throwable $loi) {
+            if ($this->database->inTransaction()) {
+                $this->database->rollBack();
+            }
+            throw $loi;
+        }
     }
 
     public function tao(array $sanPham): void
