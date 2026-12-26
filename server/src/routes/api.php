@@ -482,6 +482,26 @@ if ($duongDan === '/api/don-hang/phuong-thuc') {
         return;
     }
 
+    $duLieu = $docDuLieuJson();
+    if ($duLieu === null) {
+        return;
+    }
+
+    // [THÊM] Chuẩn hóa và kiểm tra định dạng số điện thoại
+    $soDienThoai = trim((string) ($duLieu['soDienThoai'] ?? ''));
+    $soDienThoai = (string) preg_replace('/[\s.-]/', '', $soDienThoai);
+    $soDienThoai = (string) preg_replace('/^\+84/', '0', $soDienThoai);
+
+    if ($soDienThoai === '' || preg_match('/^0[35789]\d{8}$/', $soDienThoai) !== 1) {
+        JsonResponse::gui([
+            'error' => [
+                'code' => 'invalid_phone',
+                'message' => 'Số điện thoại không hợp lệ ',
+            ],
+        ], 422);
+        return;
+    }
+
     // Công khai danh sách phương thức; thông tin ngân hàng chỉ gửi cho người có quyền đặt hàng.
     $taoDieuKhienDonHang()->hienThiPhuongThucThanhToan(Auth::coQuyen('don_hang.tao'));
     return;

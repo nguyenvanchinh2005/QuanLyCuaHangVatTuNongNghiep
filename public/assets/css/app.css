@@ -6438,22 +6438,35 @@ html[data-theme="light"] .nhan-san-pham {
   color: #70480e !important;
 }
 html[data-theme="light"] #hopTaiKhoan .dau-hop h2,
-html[data-theme="light"] #hopTaiKhoan .form-nhom label {
+html[data-theme="light"] .form-nhom label,
+html[data-theme="light"] .st-checkout-form .form-nhom label,
+html[data-theme="light"] .st-payment-fieldset legend,
+html[data-theme="light"] .st-payment-fieldset label {
   color: #252b25 !important;
+}
+html[data-theme="light"] .st-payment-fieldset label {
+  border-color: #d7e1d4 !important;
+  background: #ffffff !important;
 }
 html[data-theme="light"] #hopTaiKhoan .dau-hop p,
-html[data-theme="light"] #hopTaiKhoan .form-nhom small {
+html[data-theme="light"] .form-nhom small {
   color: #536057 !important;
 }
-html[data-theme="light"] #hopTaiKhoan .form-nhom input,
-html[data-theme="light"] #hopTaiKhoan .form-nhom select,
-html[data-theme="light"] #hopTaiKhoan .form-nhom textarea {
+html[data-theme="light"] .form-nhom input,
+html[data-theme="light"] .form-nhom select,
+html[data-theme="light"] .form-nhom textarea {
   border-color: #aebdae !important;
-  background: #fff !important;
+  background: #ffffff !important;
   color: #252b25 !important;
 }
-html[data-theme="light"] #hopTaiKhoan .form-nhom input::placeholder,
-html[data-theme="light"] #hopTaiKhoan .form-nhom textarea::placeholder {
+html[data-theme="light"] .form-nhom input:focus,
+html[data-theme="light"] .form-nhom select:focus,
+html[data-theme="light"] .form-nhom textarea:focus {
+  border-color: #176b42 !important;
+  background: #ffffff !important;
+}
+html[data-theme="light"] .form-nhom input::placeholder,
+html[data-theme="light"] .form-nhom textarea::placeholder {
   color: #68736b !important;
 }
 html[data-theme="light"] #hopTaiKhoan .ghi-chu {

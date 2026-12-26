@@ -2804,9 +2804,31 @@ async function xuLyDatHang(suKien) {
     'button[form="formThanhToan"]',
   );
   const duLieu = new FormData(form);
+
+//Lấy ô SĐT và chuẩn hóa chuỗi
+  const oDienThoai = document.getElementById("dienThoaiNhanHang");
+  const soDienThoai = (oDienThoai?.value || "")
+    .trim()
+    .replace(/[\s.-]/g, "")
+    .replace(/^\+84/, "0");
+
+  //Kiểm tra định dạng trước khi tạo payload và khóa nút
+  if (!soDienThoai) {
+    hienThongBao("Vui lòng nhập số điện thoại nhận hàng.");
+    oDienThoai?.focus();
+    return;
+  }
+  if (!/^0[35789]\d{8}$/.test(soDienThoai)) {
+    hienThongBao(
+      "Số điện thoại không hợp lệ (cần 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09).",
+    );
+    oDienThoai?.focus();
+    return;
+  }
+
   const donHang = {
     tenNguoiNhan: document.getElementById("tenNhanHang").value.trim(),
-    soDienThoai: document.getElementById("dienThoaiNhanHang").value.trim(),
+    soDienThoai,
     diaChiGiao: document.getElementById("diaChiNhanHang").value.trim(),
     phuongThucThanhToan: String(duLieu.get("phuongThuc") || ""),
     dongHang: cacMon.map((mon) => ({
