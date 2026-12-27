@@ -141,6 +141,7 @@ final class OrderController
                 'cho_xac_nhan',
                 'dang_xu_ly',
                 'dang_giao',
+                'giao_that_bai',
                 'hoan_thanh',
                 'da_huy',
                 'da_hoan_hang',

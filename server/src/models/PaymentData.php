@@ -64,7 +64,7 @@ final class PaymentData
                 );
             }
 
-            if (in_array((string) $hoaDon['TrangThai'], ['da_huy', 'da_hoan_hang'], true)) {
+            if (in_array((string) $hoaDon['TrangThai'], ['da_huy', 'da_hoan_hang', 'giao_that_bai'], true)) {
                 throw new OrderException(
                     'order_cancelled',
                     409,
@@ -224,7 +224,7 @@ final class PaymentData
             if ($thanhCong) {
                 if (in_array(
                     (string) $giaoDich['TrangThaiDonHang'],
-                    ['da_huy', 'da_hoan_hang'],
+                    ['da_huy', 'da_hoan_hang', 'giao_that_bai'],
                     true
                 )) {
                     $this->database->rollBack();
