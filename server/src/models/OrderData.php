@@ -6,7 +6,8 @@ final class OrderData
     private const CHUYEN_TRANG_THAI = [
         'cho_xac_nhan' => ['dang_xu_ly', 'da_huy'],
         'dang_xu_ly' => ['dang_giao', 'da_huy'],
-        'dang_giao' => ['hoan_thanh', 'da_hoan_hang'],
+        'dang_giao' => ['hoan_thanh', 'giao_that_bai'],
+        'giao_that_bai' => ['da_hoan_hang'],
         'hoan_thanh' => ['da_hoan_hang'],
         'da_huy' => [],
         'da_hoan_hang' => [],
@@ -30,7 +31,7 @@ final class OrderData
              FROM hoadon
              WHERE (PhuongThucThanhToan = 'cod'
                     AND TrangThai = 'cho_xac_nhan'
-                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE))
+                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR))
                 OR (PhuongThucThanhToan = 'vnpay'
                     AND TrangThai = 'cho_xac_nhan'
                     AND TrangThaiThanhToan = 'cho_thanh_toan'
@@ -78,7 +79,7 @@ final class OrderData
                      WHERE MaHD = :maHD
                        AND PhuongThucThanhToan = 'cod'
                        AND TrangThai = 'cho_xac_nhan'
-                       AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE)"
+                       AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR)"
                 );
                 $capNhat->execute(['maHD' => $maHD]);
                 $daCapNhat = $capNhat->rowCount() === 1;
@@ -320,7 +321,7 @@ final class OrderData
         }
 
         $cauTruyVan = $this->database->prepare(
-            "SELECT h.MaHD, h.Ngaylap, h.MaKH, h.MaNv,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
                     h.PhuongThucThanhToan AS phuongThuc,
@@ -333,7 +334,7 @@ final class OrderData
              FROM hoadon h
              LEFT JOIN khachhang k ON k.MaKH = h.MaKH
              {$dieuKien}
-             ORDER BY h.Ngaylap DESC, h.MaHD DESC"
+             ORDER BY COALESCE(h.NgayTao, h.Ngaylap) DESC, h.MaHD DESC"
         );
         $cauTruyVan->execute($thamSo);
         $donHang = $cauTruyVan->fetchAll();
@@ -456,7 +457,7 @@ final class OrderData
                         'Không thể xác nhận thanh toán cho hóa đơn chưa có phương thức hợp lệ.'
                     );
                 }
-                if (in_array($trangThaiHienTai, ['da_huy', 'da_hoan_hang'], true)) {
+                if (in_array($trangThaiHienTai, ['da_huy', 'da_hoan_hang', 'giao_that_bai'], true)) {
                     throw new OrderException(
                         'invalid_payment_transition',
                         409,
@@ -662,7 +663,7 @@ final class OrderData
         }
 
         $cauTruyVan = $this->database->prepare(
-            "SELECT h.MaHD, h.Ngaylap, h.MaKH, h.MaNv,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
                     h.PhuongThucThanhToan AS phuongThuc,

@@ -10,7 +10,7 @@ final class AdminData
     public function danhSachDonHang(): array
     {
         $cauTruyVan = $this->database->query(
-            "SELECT h.MaHD, h.Ngaylap,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao,
                    COALESCE(h.TenNguoiNhan, k.TenKH, h.MaKH, 'Khách lẻ') AS khach,
                    h.SDTNhan AS soDienThoai,
                    h.DiaChiGiao AS diaChiGiao,
@@ -27,7 +27,7 @@ final class AdminData
                  FROM cthoadon
                  GROUP BY MaHD
              ) ct ON ct.MaHD = h.MaHD
-             ORDER BY h.Ngaylap DESC, h.MaHD DESC"
+             ORDER BY COALESCE(h.NgayTao, h.Ngaylap) DESC, h.MaHD DESC"
         );
 
         return $cauTruyVan->fetchAll();
