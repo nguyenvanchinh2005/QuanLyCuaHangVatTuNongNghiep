@@ -2036,7 +2036,7 @@ function veBangNhaCungCap(quyen = {}) {
   return `<div class="overflow-x-auto"><table class="w-full min-w-[780px] border-collapse text-left text-xs text-gray-300"><thead class="border-b border-[#1f332c] bg-[#0f1915] text-[12px] uppercase tracking-wider text-gray-400"><tr><th class="px-4 py-3 font-semibold">Mã NCC</th><th class="px-4 py-3 font-semibold">Tên nhà cung cấp</th><th class="px-4 py-3 font-semibold">Địa chỉ</th><th class="px-4 py-3 font-semibold">SĐT</th><th class="px-4 py-3 text-center font-semibold">Sản phẩm</th>${choPhepSua ? '<th class="px-4 py-3 text-right font-semibold">Thao tác</th>' : ""}</tr></thead><tbody class="divide-y divide-[#1b2b25]">${duLieuQuanTri.nhaCungCap
     .map((ncc) => {
       const timKiem = `${ncc.MaNCC || ""} ${ncc.TenNCC || ""} ${ncc.Diachi || ""} ${ncc.SDT || ""}`;
-      return `<tr class="st-supplier-row transition-colors hover:bg-[#182622]" data-search="${thoatHTML(timKiem)}"><td class="px-4 py-3 font-mono font-bold text-emerald-400">${thoatHTML(ncc.MaNCC)}</td><td class="px-4 py-3 font-semibold text-white">${thoatHTML(ncc.TenNCC)}</td><td class="max-w-xs px-4 py-3 text-gray-400">${thoatHTML(ncc.Diachi || "—")}</td><td class="whitespace-nowrap px-4 py-3 font-mono text-gray-300">${thoatHTML(ncc.SDT || "—")}</td><td class="px-4 py-3 text-center"><span class="inline-flex rounded-full border border-emerald-800/70 bg-emerald-950/50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-300">${Number(ncc.SoSanPham || 0)}</span></td>${choPhepSua ? `<td class="px-4 py-3 text-right"><button class="rounded-md border border-[#30453b] px-2.5 py-1.5 text-[13.2px] font-semibold text-gray-200 hover:border-emerald-700 hover:text-emerald-300" data-sua-nha-cung-cap="${thoatHTML(ncc.MaNCC)}">Sửa</button></td>` : ""}</tr>`;
+      return `<tr class="st-supplier-row transition-colors hover:bg-[#182622]" data-search="${thoatHTML(timKiem)}"><td class="whitespace-nowrap px-4 py-3 font-mono font-bold text-emerald-400">${thoatHTML(ncc.MaNCC)}</td><td class="min-w-[180px] whitespace-normal px-4 py-3 font-semibold leading-5 text-white">${thoatHTML(ncc.TenNCC)}</td><td class="min-w-[240px] max-w-sm whitespace-normal break-words px-4 py-3 leading-5 text-gray-400">${thoatHTML(ncc.Diachi || "—")}</td><td class="whitespace-nowrap px-4 py-3 font-mono text-gray-300">${thoatHTML(ncc.SDT || "—")}</td><td class="whitespace-nowrap px-4 py-3 text-center"><span class="inline-flex rounded-full border border-emerald-800/70 bg-emerald-950/50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-300">${Number(ncc.SoSanPham || 0)}</span></td>${choPhepSua ? `<td class="whitespace-nowrap px-4 py-3 text-right"><button class="rounded-md border border-[#30453b] px-2.5 py-1.5 text-[13.2px] font-semibold text-gray-200 hover:border-emerald-700 hover:text-emerald-300" data-sua-nha-cung-cap="${thoatHTML(ncc.MaNCC)}">Sửa</button></td>` : ""}</tr>`;
     })
     .join("")}</tbody></table></div>`;
 }
@@ -2127,18 +2127,33 @@ function veBangNguoiDung() {
     admin: "Admin",
   };
   return duLieuQuanTri.taiKhoan.length
-    ? `<div class="overflow-x-auto"><table class="w-full min-w-[620px] border-collapse text-left text-xs text-gray-300"><thead class="border-b border-[#1f332c] bg-[#0f1915] text-[12px] uppercase tracking-wider text-gray-400"><tr><th class="px-4 py-3 font-semibold">Mã tài khoản</th><th class="px-4 py-3 font-semibold">Tên tài khoản</th><th class="px-4 py-3 font-semibold">Vai trò</th><th class="px-4 py-3 font-semibold">Trạng thái</th><th class="px-4 py-3 text-right font-semibold">Thao tác</th></tr></thead><tbody class="divide-y divide-[#1b2b25]">${duLieuQuanTri.taiKhoan
+    ? `<div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-left text-xs text-gray-300"><thead class="border-b border-[#1f332c] bg-[#0f1915] text-[12px] uppercase tracking-wider text-gray-400"><tr><th class="px-4 py-3 font-semibold">Mã tài khoản</th><th class="px-4 py-3 font-semibold">Tên tài khoản</th><th class="px-4 py-3 font-semibold">Vai trò</th><th class="px-4 py-3 font-semibold">Không nhận hàng</th><th class="px-4 py-3 font-semibold">Trạng thái</th><th class="px-4 py-3 text-right font-semibold">Thao tác</th></tr></thead><tbody class="divide-y divide-[#1b2b25]">${duLieuQuanTri.taiKhoan
         .map((taiKhoan) => {
           const role = taiKhoan.VaiTro || "";
           const hoatDong = taiKhoan.TrangThai !== false;
           const laToi = taiKhoan.MaTK === duLieuLuu.taiKhoan?.id;
+          const soLanKhongNhan = Number(taiKhoan.SoLanKhongNhan || 0);
+          const nguongKhoa = Number(taiKhoan.NguongKhoaBomHang || 3);
+          const duDieuKienKhoa = Boolean(taiKhoan.DuDieuKienKhoa);
+          const lyDoKhoa = taiKhoan.LyDoKhoa ? String(taiKhoan.LyDoKhoa) : "";
           const roleColor =
             role === "admin"
               ? "border-emerald-800 bg-emerald-950/70 text-emerald-300"
               : role === "nhan_vien"
                 ? "border-amber-800 bg-amber-950/60 text-amber-300"
                 : "border-[#35443c] bg-[#1a2520] text-gray-300";
-          return `<tr class="st-account-row-item transition-colors hover:bg-[#182622]" data-search="${thoatHTML(`${taiKhoan.MaTK} ${taiKhoan.TenTK} ${role}`)}" data-role="${thoatHTML(role)}"><td class="px-4 py-3 font-mono font-semibold text-white">${thoatHTML(taiKhoan.MaTK)}</td><td class="px-4 py-3"><span class="flex items-center gap-2 font-semibold text-white"><span class="grid h-8 w-8 place-items-center rounded-full bg-[#1e332d] text-emerald-300">${taoIcon("user-round")}</span>${thoatHTML(taiKhoan.TenTK)}</span></td><td class="px-4 py-3"><span class="rounded-full border px-2.5 py-1 text-[12px] font-semibold ${roleColor}">${tenVaiTro[role] || thoatHTML(role || "Chưa xác định")}</span></td><td class="px-4 py-3">${hoatDong ? '<span class="rounded-full border border-emerald-800 bg-emerald-950/60 px-2.5 py-1 text-[12px] font-semibold text-emerald-300">Hoạt động</span>' : '<span class="rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">Đã khóa</span>'}</td><td class="px-4 py-3 text-right">${laToi ? '<span class="text-[12px] text-gray-500">Tài khoản của bạn</span>' : `<div class="inline-flex items-center gap-2"><select class="rounded-md border border-[#30453b] bg-[#0f1915] px-2 py-1.5 text-[13.2px] text-gray-200" data-doi-vai-tro="${thoatHTML(taiKhoan.MaTK)}" aria-label="Đổi vai trò"><option value="khach_hang" ${role === "khach_hang" ? "selected" : ""}>Khách hàng</option><option value="nhan_vien" ${role === "nhan_vien" ? "selected" : ""}>Nhân viên</option><option value="admin" ${role === "admin" ? "selected" : ""}>Admin</option></select><button class="rounded-md border border-[#30453b] px-2.5 py-1.5 text-[13.2px] font-semibold ${hoatDong ? "text-red-300 hover:bg-red-950/40" : "text-emerald-300 hover:bg-emerald-950/40"}" data-khoa-tai-khoan="${thoatHTML(taiKhoan.MaTK)}" data-hoat-dong="${hoatDong ? "0" : "1"}">${hoatDong ? "Khóa" : "Mở khóa"}</button></div>`}</td></tr>`;
+          const cotKhongNhan =
+            role !== "khach_hang"
+              ? '<span class="text-[12px] text-gray-500">—</span>'
+              : duDieuKienKhoa
+                ? `<span class="inline-flex items-center gap-1 rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">${soLanKhongNhan}/${nguongKhoa} · Đủ điều kiện khóa</span>`
+                : soLanKhongNhan > 0
+                  ? `<span class="inline-flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950/50 px-2.5 py-1 text-[12px] font-semibold text-amber-300">${soLanKhongNhan}/${nguongKhoa} lần</span>`
+                  : `<span class="text-[12px] text-gray-400">0/${nguongKhoa}</span>`;
+          const cotTrangThai = hoatDong
+            ? '<span class="rounded-full border border-emerald-800 bg-emerald-950/60 px-2.5 py-1 text-[12px] font-semibold text-emerald-300">Hoạt động</span>'
+            : `<div class="flex flex-col items-start gap-1"><span class="rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">Đã khóa</span>${lyDoKhoa ? `<span class="max-w-[220px] whitespace-normal break-words text-[11px] leading-4 text-red-200/80" title="${thoatHTML(lyDoKhoa)}">Lý do: ${thoatHTML(lyDoKhoa)}</span>` : ""}</div>`;
+          return `<tr class="st-account-row-item transition-colors hover:bg-[#182622]" data-search="${thoatHTML(`${taiKhoan.MaTK} ${taiKhoan.TenTK} ${role} ${lyDoKhoa}`)}" data-role="${thoatHTML(role)}"><td class="px-4 py-3 font-mono font-semibold text-white">${thoatHTML(taiKhoan.MaTK)}</td><td class="px-4 py-3"><span class="flex items-center gap-2 font-semibold text-white"><span class="grid h-8 w-8 place-items-center rounded-full bg-[#1e332d] text-emerald-300">${taoIcon("user-round")}</span>${thoatHTML(taiKhoan.TenTK)}</span></td><td class="px-4 py-3"><span class="rounded-full border px-2.5 py-1 text-[12px] font-semibold ${roleColor}">${tenVaiTro[role] || thoatHTML(role || "Chưa xác định")}</span></td><td class="px-4 py-3">${cotKhongNhan}</td><td class="px-4 py-3">${cotTrangThai}</td><td class="px-4 py-3 text-right">${laToi ? '<span class="text-[12px] text-gray-500">Tài khoản của bạn</span>' : `<div class="inline-flex items-center gap-2"><select class="rounded-md border border-[#30453b] bg-[#0f1915] px-2 py-1.5 text-[13.2px] text-gray-200" data-doi-vai-tro="${thoatHTML(taiKhoan.MaTK)}" aria-label="Đổi vai trò"><option value="khach_hang" ${role === "khach_hang" ? "selected" : ""}>Khách hàng</option><option value="nhan_vien" ${role === "nhan_vien" ? "selected" : ""}>Nhân viên</option><option value="admin" ${role === "admin" ? "selected" : ""}>Admin</option></select><button class="rounded-md border border-[#30453b] px-2.5 py-1.5 text-[13.2px] font-semibold ${hoatDong ? "text-red-300 hover:bg-red-950/40" : "text-emerald-300 hover:bg-emerald-950/40"}" data-khoa-tai-khoan="${thoatHTML(taiKhoan.MaTK)}" data-ten-tk="${thoatHTML(taiKhoan.TenTK)}" data-so-lan-khong-nhan="${soLanKhongNhan}" data-nguong-khoa="${nguongKhoa}" data-hoat-dong="${hoatDong ? "0" : "1"}">${hoatDong ? "Khóa" : "Mở khóa"}</button></div>`}</td></tr>`;
         })
         .join("")}</tbody></table></div>`
     : `<div class="p-10 text-center text-sm text-gray-400"><strong class="block text-white">${dangTaiDuLieuQuanTri ? "Đang tải tài khoản" : "Chưa có tài khoản"}</strong><span class="mt-1 block">${dangTaiDuLieuQuanTri ? "Đang kết nối API quản trị." : "Chưa có dữ liệu tài khoản trong hệ thống."}</span></div>`;
@@ -3474,13 +3489,36 @@ document.addEventListener("click", async (suKien) => {
   if (nutKhoaTaiKhoan) {
     const hoatDong = nutKhoaTaiKhoan.dataset.hoatDong === "1";
     const maTK = nutKhoaTaiKhoan.dataset.khoaTaiKhoan;
-    if (!window.confirm(`${hoatDong ? "Mở khóa" : "Khóa"} tài khoản ${maTK}?`))
-      return;
+    const tenTK = nutKhoaTaiKhoan.dataset.tenTk || maTK;
+    const soLanKhongNhan = Number(nutKhoaTaiKhoan.dataset.soLanKhongNhan || 0);
+    const nguongKhoa = Number(nutKhoaTaiKhoan.dataset.nguongKhoa || 3);
+
+    const duLieuGui = { hoatDong };
+    if (hoatDong) {
+      if (!window.confirm(`Mở khóa tài khoản ${tenTK} (${maTK})?`)) return;
+    } else {
+      const lyDoGoiY =
+        soLanKhongNhan >= nguongKhoa
+          ? `Không nhận hàng ${soLanKhongNhan} lần (giao hàng thất bại).`
+          : "Vi phạm quy định sử dụng tài khoản.";
+      const lyDoNhap = window.prompt(
+        `Nhập lý do khóa tài khoản ${tenTK} (${maTK}):`,
+        lyDoGoiY,
+      );
+      if (lyDoNhap === null) return;
+      const lyDoKhoa = lyDoNhap.trim();
+      if (lyDoKhoa.length < 3 || lyDoKhoa.length > 255) {
+        hienThongBao("Vui lòng nhập lý do khóa tài khoản (3–255 ký tự).");
+        return;
+      }
+      duLieuGui.lyDoKhoa = lyDoKhoa;
+    }
+
     try {
       await goiApi(`/api/tai-khoan/${encodeURIComponent(maTK)}/trang-thai`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hoatDong }),
+        body: JSON.stringify(duLieuGui),
       });
       hienThongBao(hoatDong ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
     } catch (loi) {

@@ -11,7 +11,7 @@ final class Auth
         'san_pham.xem', 'ho_so.xem', 'ho_so.sua',
         // Giỏ hàng, đặt hàng, thanh toán: chỉ khách hàng
         'gio_hang.dung',
-        'don_hang.tao', 'don_hang.xem_cua_minh',
+        'don_hang.tao', 'don_hang.xem_cua_minh', 'don_hang.huy_cua_minh',
         'thanh_toan.tao',
     ];
 

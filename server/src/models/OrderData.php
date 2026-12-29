@@ -384,18 +384,26 @@ final class OrderData
     public function capNhatDonHang(
         string $maHD,
         ?string $trangThaiMoi,
-        ?string $trangThaiThanhToanMoi
+        ?string $trangThaiThanhToanMoi,
+        ?string $maTK = null
     ): array {
         $this->database->beginTransaction();
 
         try {
+            $dieuKienTaiKhoan = '';
+            $thamSoTim = ['maHD' => $maHD];
+            if ($maTK !== null) {
+                $dieuKienTaiKhoan = 'AND MaKH = (SELECT t.MaKH FROM taikhoan t WHERE t.MaTK = :maTK)';
+                $thamSoTim['maTK'] = $maTK;
+            }
+
             $timHoaDon = $this->database->prepare(
-                'SELECT MaHD, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
+                "SELECT MaHD, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
                  FROM hoadon
-                 WHERE MaHD = :maHD
-                 FOR UPDATE'
+                 WHERE MaHD = :maHD {$dieuKienTaiKhoan}
+                 FOR UPDATE"
             );
-            $timHoaDon->execute(['maHD' => $maHD]);
+            $timHoaDon->execute($thamSoTim);
             $hoaDon = $timHoaDon->fetch();
             if ($hoaDon === false) {
                 throw new OrderException('order_not_found', 404, 'Không tìm thấy đơn hàng.');

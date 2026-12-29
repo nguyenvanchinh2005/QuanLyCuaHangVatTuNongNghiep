@@ -19,7 +19,9 @@ final class AuthData
                     MaNV AS ma_nv,
                     Email AS email,
                     EmailDaXacMinh AS email_da_xac_minh,
-                    TrangThai AS trang_thai
+                    TrangThai AS trang_thai,
+                    LyDoKhoa AS ly_do_khoa,
+                    KhoaLuc AS khoa_luc
              FROM taikhoan
              WHERE TenTK = :nhap1 OR Email = :nhap2
              LIMIT 1'
@@ -46,7 +48,9 @@ final class AuthData
                     MaNV AS ma_nv,
                     Email AS email,
                     EmailDaXacMinh AS email_da_xac_minh,
-                    TrangThai AS trang_thai
+                    TrangThai AS trang_thai,
+                    LyDoKhoa AS ly_do_khoa,
+                    KhoaLuc AS khoa_luc
              FROM taikhoan
              WHERE MaTK = :maTK
              LIMIT 1'
@@ -217,13 +221,17 @@ final class AuthData
     }
 
     /** @return string 'ok' | 'khong_tim_thay' | 'tu_thao_tac' | 'admin_cuoi_cung' */
-    public function datTrangThaiAnToan(string $maTK, bool $hoatDong, string $maNguoiThucHien): string
-    {
+    public function datTrangThaiAnToan(
+        string $maTK,
+        bool $hoatDong,
+        string $maNguoiThucHien,
+        ?string $lyDoKhoa = null
+    ): string {
         if ($maTK === $maNguoiThucHien) {
             return 'tu_thao_tac';
         }
 
-        return $this->trongGiaoDich(function () use ($maTK, $hoatDong): string {
+        return $this->trongGiaoDich(function () use ($maTK, $hoatDong, $lyDoKhoa): string {
             $dong = $this->khoaTaiKhoan($maTK);
             if ($dong === null) {
                 return 'khong_tim_thay';
@@ -233,8 +241,24 @@ final class AuthData
                 return 'admin_cuoi_cung';
             }
 
-            $capNhat = $this->database->prepare('UPDATE taikhoan SET TrangThai = :trangThai WHERE MaTK = :maTK');
-            $capNhat->execute(['trangThai' => $hoatDong ? 1 : 0, 'maTK' => $maTK]);
+            if ($hoatDong) {
+                $capNhat = $this->database->prepare(
+                    'UPDATE taikhoan
+                     SET TrangThai = 1, LyDoKhoa = NULL, KhoaLuc = NULL
+                     WHERE MaTK = :maTK'
+                );
+                $capNhat->execute(['maTK' => $maTK]);
+            } else {
+                $capNhat = $this->database->prepare(
+                    'UPDATE taikhoan
+                     SET TrangThai = 0, LyDoKhoa = :lyDoKhoa, KhoaLuc = NOW()
+                     WHERE MaTK = :maTK'
+                );
+                $capNhat->execute([
+                    'lyDoKhoa' => $lyDoKhoa,
+                    'maTK' => $maTK,
+                ]);
+            }
             return 'ok';
         });
     }
