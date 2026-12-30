@@ -554,9 +554,9 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    // Lớp 1: phải có ít nhất một quyền xử lý đơn/thanh toán, và CSRF hợp lệ.
+    // Lớp 1: phải có ít nhất một quyền xử lý đơn/thanh toán (hoặc tự hủy đơn của mình), và CSRF hợp lệ.
     if (
-        !Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien'])
+        !Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'don_hang.huy_cua_minh', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien'])
         || !Auth::kiemTraTokenCsrf()
     ) {
         return;
@@ -567,14 +567,22 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    // Lớp 2: từng thao tác cụ thể cần đúng quyền của nó (đổi trạng thái / xác nhận tiền / hoàn tiền).
-    foreach (OrderController::quyenCanChoCapNhat($duLieu) as $quyenCan) {
-        if (!Auth::yeuCauQuyen($quyenCan)) {
+    // Lớp 2: từng thao tác cụ thể cần đúng quyền của nó (hủy đơn của mình / đổi trạng thái / xác nhận tiền / hoàn tiền).
+    $laYeuCauTuHuy = ($duLieu['trangThai'] ?? null) === 'da_huy'
+        && ($duLieu['trangThaiThanhToan'] ?? null) === null;
+    if ($laYeuCauTuHuy) {
+        if (!Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'don_hang.huy_cua_minh'])) {
             return;
+        }
+    } else {
+        foreach (OrderController::quyenCanChoCapNhat($duLieu) as $quyenCan) {
+            if (!Auth::yeuCauQuyen($quyenCan)) {
+                return;
+            }
         }
     }
 
-    $taoDieuKhienDonHang()->capNhatDonHang($maHD, $duLieu);
+    $taoDieuKhienDonHang()->capNhatDonHang($maHD, $duLieu, Auth::nguoiDungHienTai());
     return;
 }
 

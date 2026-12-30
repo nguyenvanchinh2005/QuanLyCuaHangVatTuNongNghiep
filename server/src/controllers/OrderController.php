@@ -127,7 +127,7 @@ final class OrderController
         ], 201);
     }
 
-    public function capNhatDonHang(string $maHD, array $duLieu): void
+    public function capNhatDonHang(string $maHD, array $duLieu, ?array $nguoiDung = null): void
     {
         if (!preg_match('/\A[A-Za-z0-9_-]{3,20}\z/', $maHD)) {
             $this->guiLoi('invalid_order_code', 'Mã đơn hàng không hợp lệ.', 400);
@@ -162,15 +162,27 @@ final class OrderController
             return;
         }
 
+        $chiHuyCuaMinh = !Auth::coQuyen('don_hang.cap_nhat')
+            && $trangThai === 'da_huy'
+            && $thanhToan === null;
+        $maTK = $chiHuyCuaMinh
+            ? (string) ($nguoiDung['id'] ?? Auth::idNguoiDung() ?? '')
+            : null;
+
         try {
-            $donHang = $this->orderData->capNhatDonHang($maHD, $trangThai, $thanhToan);
+            $donHang = $this->orderData->capNhatDonHang($maHD, $trangThai, $thanhToan, $maTK);
         } catch (OrderException $loi) {
             $this->guiLoi($loi->errorCode, $loi->getMessage(), $loi->httpStatus);
             return;
         }
 
         if ($trangThai !== null) {
-            $this->nhatKy?->ghi('don_hang.cap_nhat', 'hoadon', $maHD, ['trangThai' => $trangThai]);
+            $this->nhatKy?->ghi(
+                $chiHuyCuaMinh ? 'don_hang.huy_cua_minh' : 'don_hang.cap_nhat',
+                'hoadon',
+                $maHD,
+                ['trangThai' => $trangThai]
+            );
         }
         if ($thanhToan === 'da_thanh_toan') {
             $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD);
