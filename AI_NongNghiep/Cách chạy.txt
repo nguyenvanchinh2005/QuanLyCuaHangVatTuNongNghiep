@@ -1,0 +1,14 @@
+cd C:\QuanLyCuaHangVatTuNongNghiep\AI_NongNghiep
+.\venv\Scripts\python.exe -m uvicorn api_ai:app --host 127.0.0.1 --port 8001
+
+
+// Cách huấn luyện
++ Đưa nó về folder AI_Nongnghiep
+cd C:\QuanLyCuaHangVatTuNongNghiep\AI_NongNghiep
+
+Huấn luyện nhận diện cây
++ chạy trực tiếp nếu chưa bật (venv) 
+.\venv\Scripts\python.exe huanLuyenCay.py
+
+Huấn luyện nhận diện bệnh
+python huanLuyenBenh.py
