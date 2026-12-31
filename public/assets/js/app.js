@@ -376,13 +376,57 @@ async function goiApi(duongDan, tuyChon = {}) {
     window.location.replace("/index.html?dang-nhap=1");
   }
   if (!phanHoi.ok) {
-    throw new Error(
+    const loi = new Error(
       duLieu?.error?.message ||
         duLieu?.thongBao ||
         `Yêu cầu thất bại (HTTP ${phanHoi.status}).`,
     );
+    loi.code = duLieu?.error?.code;
+    throw loi;
   }
   return duLieu;
+}
+
+// Dùng textContent để hiển thị an toàn cả lý do do quản trị viên nhập.
+function hopNhanHang(tieuDe, noiDung, luaChon = [["dong", "Tôi đã hiểu"]]) {
+  const hop = document.createElement("dialog");
+  hop.className = "vp-nhan-hang";
+  hop.setAttribute("aria-label", tieuDe);
+  const ten = document.createElement("h2");
+  ten.textContent = tieuDe;
+  const chu = document.createElement("p");
+  chu.textContent = noiDung;
+  hop.append(ten, chu);
+  for (const [ma, nhan] of luaChon) {
+    const nut = document.createElement("button");
+    nut.type = "button";
+    nut.textContent = nhan;
+    nut.dataset.luaChon = ma;
+    nut.addEventListener("click", () => hop.close(ma));
+    hop.append(nut);
+  }
+  return new Promise((resolve) => {
+    hop.addEventListener("close", () => {
+      hop.remove();
+      resolve(hop.returnValue);
+    }, { once: true });
+    document.body.append(hop);
+    hop.showModal();
+    // Nhấn Enter khi vừa mở không được vô tình tính lỗi cho khách.
+    hop.querySelector('[data-lua-chon=""]')?.focus();
+  });
+}
+
+function moTaThuKhoa(trangThai) {
+  return {
+    da_gui: "Đã gửi email.",
+    cho_gui: "Email đang chờ gửi.",
+    dang_gui: "Đang gửi email.",
+    loi: "Gửi email thất bại.",
+    thieu_email: "Thiếu địa chỉ email hợp lệ.",
+    chua_ro: "Cần kiểm tra kết quả gửi email.",
+    bo_qua: "Đã bỏ qua yêu cầu gửi.",
+  }[trangThai] || "";
 }
 
 // Chỉ phục vụ giao diện (ẩn/hiện nút). Máy chủ mới là nơi chặn quyền thật sự.
@@ -843,14 +887,19 @@ async function taiPhuongThucThanhToan() {
 
 async function capNhatDonHangQuanTri(maHD, duLieu) {
   try {
-    await goiApi(`/api/don-hang/${encodeURIComponent(maHD)}`, {
+    const ketQua = await goiApi(`/api/don-hang/${encodeURIComponent(maHD)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(duLieu),
     });
     daTaiDuLieuQuanTri = false;
     await taiDuLieuQuanTri();
-    hienThongBao(`Đã cập nhật đơn hàng #${maHD}.`);
+    const vp = ketQua.viPham;
+    let tin = `Đã cập nhật đơn hàng #${maHD}.`;
+    if (vp) tin += ` Khách đã không nhận hàng ${vp.soLan} lần.`;
+    if (vp?.canhCao) tin += ` Cảnh cáo lần ${vp.canhCao.lanCanhCao}.`;
+    if (vp?.daKhoa) tin += ` Đã khóa tài khoản. ${moTaThuKhoa(vp.trangThaiThu)}`;
+    hienThongBao(tin);
   } catch (loi) {
     console.error(`Không thể cập nhật đơn hàng ${maHD}.`, loi);
     hienThongBao(loi.message || "Không thể cập nhật đơn hàng.");
@@ -2299,7 +2348,7 @@ function veBangNguoiDung() {
           const hoatDong = taiKhoan.TrangThai !== false;
           const laToi = taiKhoan.MaTK === duLieuLuu.taiKhoan?.id;
           const soLanKhongNhan = Number(taiKhoan.SoLanKhongNhan || 0);
-          const nguongKhoa = Number(taiKhoan.NguongKhoaBomHang || 3);
+          const nguongKhoa = Number(taiKhoan.NguongKhoaBomHang || 5);
           const duDieuKienKhoa = Boolean(taiKhoan.DuDieuKienKhoa);
           const lyDoKhoa = taiKhoan.LyDoKhoa ? String(taiKhoan.LyDoKhoa) : "";
           const roleColor =
@@ -2312,13 +2361,13 @@ function veBangNguoiDung() {
             role !== "khach_hang"
               ? '<span class="text-[12px] text-gray-500">—</span>'
               : duDieuKienKhoa
-                ? `<span class="inline-flex items-center gap-1 rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">${soLanKhongNhan}/${nguongKhoa} · Đủ điều kiện khóa</span>`
+                ? `<span class="inline-flex items-center gap-1 rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">${soLanKhongNhan}/${nguongKhoa} · Đã đạt ngưỡng khóa</span>`
                 : soLanKhongNhan > 0
-                  ? `<span class="inline-flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950/50 px-2.5 py-1 text-[12px] font-semibold text-amber-300">${soLanKhongNhan}/${nguongKhoa} lần</span>`
+                  ? `<span class="inline-flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950/50 px-2.5 py-1 text-[12px] font-semibold text-amber-300">${soLanKhongNhan}/${nguongKhoa} lần${taiKhoan.LanCanhCao ? " · Cảnh cáo " + Number(taiKhoan.LanCanhCao) : ""}</span>`
                   : `<span class="text-[12px] text-gray-400">0/${nguongKhoa}</span>`;
           const cotTrangThai = hoatDong
             ? '<span class="rounded-full border border-emerald-800 bg-emerald-950/60 px-2.5 py-1 text-[12px] font-semibold text-emerald-300">Hoạt động</span>'
-            : `<div class="flex flex-col items-start gap-1"><span class="rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">Đã khóa</span>${lyDoKhoa ? `<span class="max-w-[220px] whitespace-normal break-words text-[11px] leading-4 text-red-200/80" title="${thoatHTML(lyDoKhoa)}">Lý do: ${thoatHTML(lyDoKhoa)}</span>` : ""}</div>`;
+            : `<div class="flex flex-col items-start gap-1"><span class="rounded-full border border-red-800 bg-red-950/60 px-2.5 py-1 text-[12px] font-semibold text-red-300">Đã khóa</span>${lyDoKhoa ? `<span class="max-w-[220px] whitespace-normal break-words text-[11px] leading-4 text-red-200/80" title="${thoatHTML(lyDoKhoa)}">Lý do: ${thoatHTML(lyDoKhoa)}</span>` : ""}<span class="text-[12px] text-gray-300">${thoatHTML(moTaThuKhoa(taiKhoan.TrangThaiThuKhoa))}</span></div>`;
           return `<tr class="st-account-row-item transition-colors hover:bg-[#182622]" data-search="${thoatHTML(`${taiKhoan.MaTK} ${taiKhoan.TenTK} ${role} ${lyDoKhoa}`)}" data-role="${thoatHTML(role)}"><td class="px-4 py-3 font-mono font-semibold text-white">${thoatHTML(taiKhoan.MaTK)}</td><td class="px-4 py-3"><span class="flex items-center gap-2 font-semibold text-white"><span class="grid h-8 w-8 place-items-center rounded-full bg-[#1e332d] text-emerald-300">${taoIcon("user-round")}</span>${thoatHTML(taiKhoan.TenTK)}</span></td><td class="px-4 py-3"><span class="rounded-full border px-2.5 py-1 text-[12px] font-semibold ${roleColor}">${tenVaiTro[role] || thoatHTML(role || "Chưa xác định")}</span></td><td class="px-4 py-3">${cotKhongNhan}</td><td class="px-4 py-3">${cotTrangThai}</td><td class="px-4 py-3 text-right">${laToi ? '<span class="text-[12px] text-gray-500">Tài khoản của bạn</span>' : `<div class="inline-flex items-center gap-2"><select class="rounded-md border border-[#30453b] bg-[#0f1915] px-2 py-1.5 text-[13.2px] text-gray-200" data-doi-vai-tro="${thoatHTML(taiKhoan.MaTK)}" aria-label="Đổi vai trò"><option value="khach_hang" ${role === "khach_hang" ? "selected" : ""}>Khách hàng</option><option value="nhan_vien" ${role === "nhan_vien" ? "selected" : ""}>Nhân viên</option><option value="admin" ${role === "admin" ? "selected" : ""}>Admin</option></select><button class="rounded-md border border-[#30453b] px-2.5 py-1.5 text-[13.2px] font-semibold ${hoatDong ? "text-red-300 hover:bg-red-950/40" : "text-emerald-300 hover:bg-emerald-950/40"}" data-khoa-tai-khoan="${thoatHTML(taiKhoan.MaTK)}" data-ten-tk="${thoatHTML(taiKhoan.TenTK)}" data-so-lan-khong-nhan="${soLanKhongNhan}" data-nguong-khoa="${nguongKhoa}" data-hoat-dong="${hoatDong ? "0" : "1"}">${hoatDong ? "Khóa" : "Mở khóa"}</button></div>`}</td></tr>`;
         })
         .join("")}</tbody></table></div>`
@@ -2937,6 +2986,18 @@ async function xuLyDangNhap(suKien) {
       chuyenTrang(laQuanTri ? "quan-tri" : "cua-hang");
     }
 
+    if (phanHoi.canhCaoNhanHang) {
+      const { lanCanhCao, soLanKhongNhan, nguongKhoa } = phanHoi.canhCaoNhanHang;
+      await hopNhanHang(
+        `Cảnh cáo lần ${lanCanhCao}`,
+        `Cửa hàng ghi nhận bạn đã không nhận hàng ${soLanKhongNhan} lần. ` +
+          (soLanKhongNhan + 1 === nguongKhoa
+            ? "Nếu bạn không nhận thêm một đơn, tài khoản sẽ bị khóa."
+            : `Tài khoản sẽ bị khóa khi bạn không nhận hàng ${nguongKhoa} lần.`) +
+          " Nếu có nhầm lẫn, vui lòng liên hệ cửa hàng.",
+      );
+      return;
+    }
     hienThongBao(
       phanHoi.message ||
         (laQuanTri
@@ -2944,6 +3005,10 @@ async function xuLyDangNhap(suKien) {
           : "Đăng nhập thành công."),
     );
   } catch (loi) {
+    if (loi.code === "account_locked") {
+      await hopNhanHang("Không thể đăng nhập", loi.message);
+      return;
+    }
     console.error("Không thể xác thực tài khoản.", loi);
     hienThongBao(loi.message || "Thao tác thất bại.");
   } finally {
@@ -3301,6 +3366,21 @@ document.addEventListener("click", async (suKien) => {
       trangThai === "da_huy" &&
       !window.confirm("Hủy đơn hàng và hoàn lại số lượng vào tồn kho?")
     ) {
+      return;
+    }
+    if (trangThai === "giao_that_bai") {
+      const lyDoGiaoThatBai = await hopNhanHang(
+        `Giao hàng thất bại · #${maHD}`,
+        "Chỉ tính vi phạm khi đã xác nhận khách không nhận hàng. Lần thứ 5 sẽ khóa tài khoản.",
+        [
+          ["khach_khong_nhan", "Khách không nhận hàng (+1 lần)"],
+          ["khac", "Lý do khác (không tính vi phạm)"],
+          ["", "Quay lại"],
+        ],
+      );
+      if (lyDoGiaoThatBai) {
+        await capNhatDonHangQuanTri(maHD, { trangThai, lyDoGiaoThatBai });
+      }
       return;
     }
     await capNhatDonHangQuanTri(maHD, { trangThai });
@@ -3721,18 +3801,18 @@ document.addEventListener("click", async (suKien) => {
     const maTK = nutKhoaTaiKhoan.dataset.khoaTaiKhoan;
     const tenTK = nutKhoaTaiKhoan.dataset.tenTk || maTK;
     const soLanKhongNhan = Number(nutKhoaTaiKhoan.dataset.soLanKhongNhan || 0);
-    const nguongKhoa = Number(nutKhoaTaiKhoan.dataset.nguongKhoa || 3);
+    const nguongKhoa = Number(nutKhoaTaiKhoan.dataset.nguongKhoa || 5);
 
     const duLieuGui = { hoatDong };
     if (hoatDong) {
-      if (!window.confirm(`Mở khóa tài khoản ${tenTK} (${maTK})?`)) return;
+      if (!window.confirm(`Mở khóa tài khoản ${tenTK} (${maTK}) và đặt lại số lần không nhận hàng về 0?`)) return;
     } else {
       const lyDoGoiY =
         soLanKhongNhan >= nguongKhoa
           ? `Không nhận hàng ${soLanKhongNhan} lần (giao hàng thất bại).`
           : "Vi phạm quy định sử dụng tài khoản.";
       const lyDoNhap = window.prompt(
-        `Nhập lý do khóa tài khoản ${tenTK} (${maTK}):`,
+        `Nhập lý do khóa tài khoản ${tenTK} (${maTK}). Khách sẽ đọc được lý do này.`,
         lyDoGoiY,
       );
       if (lyDoNhap === null) return;
@@ -3745,12 +3825,12 @@ document.addEventListener("click", async (suKien) => {
     }
 
     try {
-      await goiApi(`/api/tai-khoan/${encodeURIComponent(maTK)}/trang-thai`, {
+      const ketQua = await goiApi(`/api/tai-khoan/${encodeURIComponent(maTK)}/trang-thai`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(duLieuGui),
       });
-      hienThongBao(hoatDong ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
+      hienThongBao(hoatDong ? "Đã mở khóa tài khoản." : `Đã khóa tài khoản. ${moTaThuKhoa(ketQua.trangThaiThu)}`);
     } catch (loi) {
       hienThongBao(loi.message || "Không thể cập nhật tài khoản.");
     }

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ViPhamNhanHang.php';
+
 final class OrderData
 {
     private const CHUYEN_TRANG_THAI = [
@@ -150,7 +152,7 @@ final class OrderData
         try {
             // 2. Khóa dòng tài khoản và xác thực vai trò khách hàng
             $taiKhoan = $this->layTaiKhoanKhoa($maTK);
-            if ($taiKhoan === null) {
+            if ($taiKhoan === null || (int) $taiKhoan['TrangThai'] !== 1) {
                 throw new OrderException('account_not_found', 401, 'Tài khoản không còn hoạt động.');
             }
             if (Auth::chuanHoaVaiTro((string) $taiKhoan['VaiTro']) !== 'khach_hang') {
@@ -386,11 +388,14 @@ final class OrderData
         string $maHD,
         ?string $trangThaiMoi,
         ?string $trangThaiThanhToanMoi,
-        ?string $maTK = null
+        ?string $maTK = null,
+        ?string $lyDoGiaoThatBai = null,
+        ?array &$viPham = null
     ): array {
         $this->database->beginTransaction();
 
         try {
+            $viPham = null;
             $dieuKienTaiKhoan = '';
             $thamSoTim = ['maHD' => $maHD];
             if ($maTK !== null) {
@@ -399,7 +404,7 @@ final class OrderData
             }
 
             $timHoaDon = $this->database->prepare(
-                "SELECT MaHD, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
+                "SELECT MaHD, MaKH, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
                  FROM hoadon
                  WHERE MaHD = :maHD {$dieuKienTaiKhoan}
                  FOR UPDATE"
@@ -430,6 +435,19 @@ final class OrderData
                         409,
                         'Đơn VNPay phải được thanh toán trước khi xử lý.'
                     );
+                }
+
+                // Đã khóa dòng hóa đơn. Lưu lại cùng trạng thái không đi vào nhánh này.
+                if ($trangThaiMoi === 'giao_that_bai') {
+                    if (!in_array($lyDoGiaoThatBai, ['khach_khong_nhan', 'khac'], true)) {
+                        throw new OrderException('delivery_reason_required', 422,
+                            'Vui lòng xác nhận nguyên nhân giao hàng thất bại.');
+                    }
+                    $this->database->prepare('UPDATE hoadon SET LyDoGiaoThatBai = ? WHERE MaHD = ?')
+                        ->execute([$lyDoGiaoThatBai, $maHD]);
+                    if ($lyDoGiaoThatBai === 'khach_khong_nhan') {
+                        $viPham = ViPhamNhanHang::ghiNhan($this->database, (string) $hoaDon['MaKH']);
+                    }
                 }
 
                 if (in_array($trangThaiMoi, ['da_huy', 'da_hoan_hang'], true)) {
@@ -527,6 +545,11 @@ final class OrderData
             }
 
             $this->database->commit();
+            if (isset($viPham['maLanKhoa'])) {
+                $viPham['trangThaiThu'] = KhoaTaiKhoan::guiThu($this->database, $viPham['maLanKhoa']);
+                $viPham['daKhoa'] = true;
+            }
+            unset($viPham['maLanKhoa']);
             return $ketQua;
         } catch (Throwable $loi) {
             if ($this->database->inTransaction()) {
@@ -539,7 +562,7 @@ final class OrderData
     private function layTaiKhoanKhoa(string $maTK): ?array
     {
         $cauTruyVan = $this->database->prepare(
-            'SELECT MaKH, VaiTro
+            'SELECT MaKH, VaiTro, TrangThai
              FROM taikhoan
              WHERE MaTK = :maTK
              FOR UPDATE'
