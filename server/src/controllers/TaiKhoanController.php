@@ -46,13 +46,37 @@ final class TaiKhoanController
             return;
         }
 
-        $ketQua = $this->authData->datTrangThaiAnToan($maTK, $duLieu['hoatDong'], (string) Auth::idNguoiDung());
+        $hoatDong = $duLieu['hoatDong'];
+        $lyDoKhoa = null;
+        if (!$hoatDong) {
+            $lyDoNhap = is_string($duLieu['lyDoKhoa'] ?? null) ? trim($duLieu['lyDoKhoa']) : '';
+            $doDaiLyDo = preg_match_all('/./us', $lyDoNhap);
+            if ($lyDoNhap === '' || $doDaiLyDo < 3 || $doDaiLyDo > 255) {
+                $this->loi(422, 'invalid_input', 'Vui lòng nhập lý do khóa tài khoản (3–255 ký tự).');
+                return;
+            }
+            $lyDoKhoa = $lyDoNhap;
+        }
+
+        $trangThaiThu = null;
+        $ketQua = $this->authData->datTrangThaiAnToan(
+            $maTK, $hoatDong, (string) Auth::idNguoiDung(), $lyDoKhoa, $trangThaiThu
+        );
         if (!$this->baoKetQua($ketQua, 'khóa')) {
             return;
         }
 
-        $this->nhatKy->ghi($duLieu['hoatDong'] ? 'tai_khoan.mo_khoa' : 'tai_khoan.khoa', 'taikhoan', $maTK);
-        JsonResponse::gui(['message' => $duLieu['hoatDong'] ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.']);
+        $this->nhatKy->ghi(
+            $hoatDong ? 'tai_khoan.mo_khoa' : 'tai_khoan.khoa',
+            'taikhoan',
+            $maTK,
+            $lyDoKhoa !== null ? ['lyDoKhoa' => $lyDoKhoa] : null
+        );
+        JsonResponse::gui([
+            'message' => $hoatDong ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.',
+            'lyDoKhoa' => $lyDoKhoa,
+            'trangThaiThu' => $trangThaiThu,
+        ]);
     }
 
     public function datVaiTro(string $maTK, array $duLieu): void

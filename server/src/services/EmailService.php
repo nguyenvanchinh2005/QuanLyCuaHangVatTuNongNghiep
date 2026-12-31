@@ -30,7 +30,7 @@ final class EmailService
             : (string) ($cauHinh[$ten] ?? $macDinh);
     }
 
-    public function guiMaOtp(string $email, string $maOtp, string $mucDich = 'dang_ky'): void
+    private function taoThu(string $email): PHPMailer
     {
         $gmail = $this->docCauHinh('MAIL_USERNAME');
         $matKhauUngDung = str_replace(' ', '', $this->docCauHinh('MAIL_PASSWORD'));
@@ -39,6 +39,49 @@ final class EmailService
             throw new RuntimeException('Chưa cấu hình Gmail SMTP trong file .env.');
         }
 
+        $mail = new PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host = $this->docCauHinh('MAIL_HOST', 'smtp.gmail.com');
+        $mail->SMTPAuth = true;
+        $mail->Username = $gmail;
+        $mail->Password = $matKhauUngDung;
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = (int) $this->docCauHinh('MAIL_PORT', '587');
+        $mail->CharSet = 'UTF-8';
+
+        $mail->setFrom(
+            $this->docCauHinh('MAIL_FROM_ADDRESS', $gmail),
+            $this->docCauHinh('MAIL_FROM_NAME', 'Vườn Phố')
+        );
+
+        $mail->addAddress($email);
+        $mail->isHTML(true);
+        $mail->Timeout = 12;
+        return $mail;
+    }
+
+    public function guiThongBaoKhoa(string $email, string $tenTK, string $lyDo, string $khoaLuc): bool
+    {
+        // Cho phép chạy thử trên bản sao CSDL mà không gửi thư cho khách thật.
+        if ($this->docCauHinh('LOCK_MAIL_ENABLED', '0') !== '1') {
+            return false;
+        }
+        $mail = $this->taoThu($email);
+        $mail->Subject = '[Vườn Phố] Thông báo khóa tài khoản';
+        $mail->AltBody = "Xin chào $tenTK,\n\nTài khoản Vườn Phố của bạn đã bị khóa lúc $khoaLuc (giờ hệ thống)."
+            . "\nLý do: $lyDo\n\nNếu cần xem xét lại, vui lòng liên hệ quản trị viên cửa hàng."
+            . "\nTrân trọng,\nVườn Phố";
+        $mail->Body = '<div style="font:16px/1.6 Arial,sans-serif;color:#19352c">'
+            . '<h2>Thông báo khóa tài khoản</h2>'
+            . nl2br(htmlspecialchars($mail->AltBody, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</div>';
+        if (!$mail->send()) {
+            throw new RuntimeException('Gửi thư khóa tài khoản không thành công.');
+        }
+        return true;
+    }
+
+    public function guiMaOtp(string $email, string $maOtp, string $mucDich = 'dang_ky'): void
+    {
         $laQuenMatKhau = $mucDich === 'quen_mat_khau';
         $tieuDeMail = $laQuenMatKhau
             ? "Mã khôi phục mật khẩu Vườn Phố: {$maOtp}"
@@ -50,25 +93,8 @@ final class EmailService
             ? 'Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản gắn với Gmail này. Mã xác nhận của bạn là:'
             : 'Cảm ơn bạn đã đăng ký tài khoản tại VƯỜN PHỐ. Mã xác nhận đăng ký của bạn là:';
 
-        $mail = new PHPMailer(true);
-
         try {
-            $mail->isSMTP();
-            $mail->Host = $this->docCauHinh('MAIL_HOST', 'smtp.gmail.com');
-            $mail->SMTPAuth = true;
-            $mail->Username = $gmail;
-            $mail->Password = $matKhauUngDung;
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port = (int) $this->docCauHinh('MAIL_PORT', '587');
-            $mail->CharSet = 'UTF-8';
-
-            $mail->setFrom(
-                $this->docCauHinh('MAIL_FROM_ADDRESS', $gmail),
-                $this->docCauHinh('MAIL_FROM_NAME', 'Vườn Phố')
-            );
-
-            $mail->addAddress($email);
-            $mail->isHTML(true);
+            $mail = $this->taoThu($email);
             $mail->Subject = $tieuDeMail;
 
             $maOtpAnToan = htmlspecialchars($maOtp, ENT_QUOTES, 'UTF-8');
@@ -92,7 +118,7 @@ final class EmailService
             $mail->send();
         } catch (Exception $loi) {
             throw new RuntimeException(
-                'Không thể gửi email xác nhận: ' . $mail->ErrorInfo,
+                'Không thể gửi email xác nhận.',
                 0,
                 $loi
             );

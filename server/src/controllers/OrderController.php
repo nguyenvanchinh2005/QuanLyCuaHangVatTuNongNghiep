@@ -127,7 +127,7 @@ final class OrderController
         ], 201);
     }
 
-    public function capNhatDonHang(string $maHD, array $duLieu): void
+    public function capNhatDonHang(string $maHD, array $duLieu, ?array $nguoiDung = null): void
     {
         if (!preg_match('/\A[A-Za-z0-9_-]{3,20}\z/', $maHD)) {
             $this->guiLoi('invalid_order_code', 'Mã đơn hàng không hợp lệ.', 400);
@@ -141,6 +141,7 @@ final class OrderController
                 'cho_xac_nhan',
                 'dang_xu_ly',
                 'dang_giao',
+                'giao_that_bai',
                 'hoan_thanh',
                 'da_huy',
                 'da_hoan_hang',
@@ -161,15 +162,36 @@ final class OrderController
             return;
         }
 
+        $chiHuyCuaMinh = !Auth::coQuyen('don_hang.cap_nhat')
+            && $trangThai === 'da_huy'
+            && $thanhToan === null;
+        $maTK = $chiHuyCuaMinh
+            ? (string) ($nguoiDung['id'] ?? Auth::idNguoiDung() ?? '')
+            : null;
+
+        $lyDo = $duLieu['lyDoGiaoThatBai'] ?? null;
+        if ($lyDo !== null && ($trangThai !== 'giao_that_bai'
+            || !in_array($lyDo, ['khach_khong_nhan', 'khac'], true))) {
+            $this->guiLoi('invalid_delivery_reason', 'Nguyên nhân giao thất bại không hợp lệ.', 422);
+            return;
+        }
+        $viPham = null;
         try {
-            $donHang = $this->orderData->capNhatDonHang($maHD, $trangThai, $thanhToan);
+            $donHang = $this->orderData->capNhatDonHang(
+                $maHD, $trangThai, $thanhToan, $maTK, $lyDo, $viPham
+            );
         } catch (OrderException $loi) {
             $this->guiLoi($loi->errorCode, $loi->getMessage(), $loi->httpStatus);
             return;
         }
 
         if ($trangThai !== null) {
-            $this->nhatKy?->ghi('don_hang.cap_nhat', 'hoadon', $maHD, ['trangThai' => $trangThai]);
+            $this->nhatKy?->ghi(
+                $chiHuyCuaMinh ? 'don_hang.huy_cua_minh' : 'don_hang.cap_nhat',
+                'hoadon',
+                $maHD,
+                ['trangThai' => $trangThai, 'viPham' => $viPham]
+            );
         }
         if ($thanhToan === 'da_thanh_toan') {
             $this->nhatKy?->ghi('thanh_toan.xac_nhan', 'hoadon', $maHD);
@@ -177,7 +199,12 @@ final class OrderController
             $this->nhatKy?->ghi('thanh_toan.hoan_tien', 'hoadon', $maHD);
         }
 
-        JsonResponse::gui(['donHang' => $donHang]);
+        if (!empty($viPham['daKhoa'])) {
+            $this->nhatKy?->ghi('tai_khoan.khoa_tu_dong', 'taikhoan', $viPham['maTK'], [
+                'maHD' => $maHD, 'soLan' => $viPham['soLan'], 'trangThaiThu' => $viPham['trangThaiThu']
+            ]);
+        }
+        JsonResponse::gui(['donHang' => $donHang, 'viPham' => $viPham]);
     }
 
     private function kiemTraDonHang(array $duLieu): ?array

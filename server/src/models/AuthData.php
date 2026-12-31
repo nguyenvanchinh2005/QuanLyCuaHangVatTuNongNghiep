@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/KhoaTaiKhoan.php';
+
 final class AuthData
 {
     public function __construct(private PDO $database)
@@ -19,7 +21,10 @@ final class AuthData
                     MaNV AS ma_nv,
                     Email AS email,
                     EmailDaXacMinh AS email_da_xac_minh,
-                    TrangThai AS trang_thai
+                    TrangThai AS trang_thai,
+                    SoLanKhongNhan AS so_lan_khong_nhan,
+                    LyDoKhoa AS ly_do_khoa,
+                    KhoaLuc AS khoa_luc
              FROM taikhoan
              WHERE TenTK = :nhap1 OR Email = :nhap2
              LIMIT 1'
@@ -46,7 +51,9 @@ final class AuthData
                     MaNV AS ma_nv,
                     Email AS email,
                     EmailDaXacMinh AS email_da_xac_minh,
-                    TrangThai AS trang_thai
+                    TrangThai AS trang_thai,
+                    LyDoKhoa AS ly_do_khoa,
+                    KhoaLuc AS khoa_luc
              FROM taikhoan
              WHERE MaTK = :maTK
              LIMIT 1'
@@ -217,13 +224,20 @@ final class AuthData
     }
 
     /** @return string 'ok' | 'khong_tim_thay' | 'tu_thao_tac' | 'admin_cuoi_cung' */
-    public function datTrangThaiAnToan(string $maTK, bool $hoatDong, string $maNguoiThucHien): string
-    {
+    public function datTrangThaiAnToan(
+        string $maTK,
+        bool $hoatDong,
+        string $maNguoiThucHien,
+        ?string $lyDoKhoa = null,
+        ?string &$trangThaiThu = null
+    ): string {
         if ($maTK === $maNguoiThucHien) {
             return 'tu_thao_tac';
         }
 
-        return $this->trongGiaoDich(function () use ($maTK, $hoatDong): string {
+        $maLanKhoa = null;
+        $trangThaiThu = null;
+        $ketQua = $this->trongGiaoDich(function () use ($maTK, $hoatDong, $lyDoKhoa, &$maLanKhoa): string {
             $dong = $this->khoaTaiKhoan($maTK);
             if ($dong === null) {
                 return 'khong_tim_thay';
@@ -233,10 +247,23 @@ final class AuthData
                 return 'admin_cuoi_cung';
             }
 
-            $capNhat = $this->database->prepare('UPDATE taikhoan SET TrangThai = :trangThai WHERE MaTK = :maTK');
-            $capNhat->execute(['trangThai' => $hoatDong ? 1 : 0, 'maTK' => $maTK]);
+            if ($hoatDong) {
+                $capNhat = $this->database->prepare(
+                    'UPDATE taikhoan
+                     SET TrangThai = 1, LyDoKhoa = NULL, KhoaLuc = NULL,
+                         MaLanKhoa = NULL, TrangThaiThuKhoa = NULL, SoLanKhongNhan = 0
+                     WHERE MaTK = :maTK AND TrangThai = 0'
+                );
+                $capNhat->execute(['maTK' => $maTK]);
+            } else {
+                $maLanKhoa = KhoaTaiKhoan::khoa($this->database, $maTK, (string) $lyDoKhoa);
+            }
             return 'ok';
         });
+        if ($ketQua === 'ok' && $maLanKhoa !== null) {
+            $trangThaiThu = KhoaTaiKhoan::guiThu($this->database, $maLanKhoa);
+        }
+        return $ketQua;
     }
 
     /** @return string 'ok' | 'khong_tim_thay' | 'tu_thao_tac' | 'admin_cuoi_cung' */

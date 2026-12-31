@@ -1,12 +1,15 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ViPhamNhanHang.php';
+
 final class OrderData
 {
     private const CHUYEN_TRANG_THAI = [
         'cho_xac_nhan' => ['dang_xu_ly', 'da_huy'],
         'dang_xu_ly' => ['dang_giao', 'da_huy'],
-        'dang_giao' => ['hoan_thanh', 'da_hoan_hang'],
+        'dang_giao' => ['hoan_thanh', 'giao_that_bai'],
+        'giao_that_bai' => ['da_hoan_hang'],
         'hoan_thanh' => ['da_hoan_hang'],
         'da_huy' => [],
         'da_hoan_hang' => [],
@@ -30,7 +33,7 @@ final class OrderData
              FROM hoadon
              WHERE (PhuongThucThanhToan = 'cod'
                     AND TrangThai = 'cho_xac_nhan'
-                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE))
+                    AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR))
                 OR (PhuongThucThanhToan = 'vnpay'
                     AND TrangThai = 'cho_xac_nhan'
                     AND TrangThaiThanhToan = 'cho_thanh_toan'
@@ -78,7 +81,7 @@ final class OrderData
                      WHERE MaHD = :maHD
                        AND PhuongThucThanhToan = 'cod'
                        AND TrangThai = 'cho_xac_nhan'
-                       AND NgayTao <= DATE_SUB(NOW(), INTERVAL 5 MINUTE)"
+                       AND NgayTao <= DATE_SUB(NOW(), INTERVAL 1 HOUR)"
                 );
                 $capNhat->execute(['maHD' => $maHD]);
                 $daCapNhat = $capNhat->rowCount() === 1;
@@ -149,7 +152,7 @@ final class OrderData
         try {
             // 2. Khóa dòng tài khoản và xác thực vai trò khách hàng
             $taiKhoan = $this->layTaiKhoanKhoa($maTK);
-            if ($taiKhoan === null) {
+            if ($taiKhoan === null || (int) $taiKhoan['TrangThai'] !== 1) {
                 throw new OrderException('account_not_found', 401, 'Tài khoản không còn hoạt động.');
             }
             if (Auth::chuanHoaVaiTro((string) $taiKhoan['VaiTro']) !== 'khach_hang') {
@@ -320,7 +323,7 @@ final class OrderData
         }
 
         $cauTruyVan = $this->database->prepare(
-            "SELECT h.MaHD, h.Ngaylap, h.MaKH, h.MaNv,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
                     h.PhuongThucThanhToan AS phuongThuc,
@@ -333,7 +336,7 @@ final class OrderData
              FROM hoadon h
              LEFT JOIN khachhang k ON k.MaKH = h.MaKH
              {$dieuKien}
-             ORDER BY h.Ngaylap DESC, h.MaHD DESC"
+             ORDER BY COALESCE(h.NgayTao, h.Ngaylap) DESC, h.MaHD DESC"
         );
         $cauTruyVan->execute($thamSo);
         $donHang = $cauTruyVan->fetchAll();
@@ -384,18 +387,29 @@ final class OrderData
     public function capNhatDonHang(
         string $maHD,
         ?string $trangThaiMoi,
-        ?string $trangThaiThanhToanMoi
+        ?string $trangThaiThanhToanMoi,
+        ?string $maTK = null,
+        ?string $lyDoGiaoThatBai = null,
+        ?array &$viPham = null
     ): array {
         $this->database->beginTransaction();
 
         try {
+            $viPham = null;
+            $dieuKienTaiKhoan = '';
+            $thamSoTim = ['maHD' => $maHD];
+            if ($maTK !== null) {
+                $dieuKienTaiKhoan = 'AND MaKH = (SELECT t.MaKH FROM taikhoan t WHERE t.MaTK = :maTK)';
+                $thamSoTim['maTK'] = $maTK;
+            }
+
             $timHoaDon = $this->database->prepare(
-                'SELECT MaHD, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
+                "SELECT MaHD, MaKH, PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
                  FROM hoadon
-                 WHERE MaHD = :maHD
-                 FOR UPDATE'
+                 WHERE MaHD = :maHD {$dieuKienTaiKhoan}
+                 FOR UPDATE"
             );
-            $timHoaDon->execute(['maHD' => $maHD]);
+            $timHoaDon->execute($thamSoTim);
             $hoaDon = $timHoaDon->fetch();
             if ($hoaDon === false) {
                 throw new OrderException('order_not_found', 404, 'Không tìm thấy đơn hàng.');
@@ -421,6 +435,19 @@ final class OrderData
                         409,
                         'Đơn VNPay phải được thanh toán trước khi xử lý.'
                     );
+                }
+
+                // Đã khóa dòng hóa đơn. Lưu lại cùng trạng thái không đi vào nhánh này.
+                if ($trangThaiMoi === 'giao_that_bai') {
+                    if (!in_array($lyDoGiaoThatBai, ['khach_khong_nhan', 'khac'], true)) {
+                        throw new OrderException('delivery_reason_required', 422,
+                            'Vui lòng xác nhận nguyên nhân giao hàng thất bại.');
+                    }
+                    $this->database->prepare('UPDATE hoadon SET LyDoGiaoThatBai = ? WHERE MaHD = ?')
+                        ->execute([$lyDoGiaoThatBai, $maHD]);
+                    if ($lyDoGiaoThatBai === 'khach_khong_nhan') {
+                        $viPham = ViPhamNhanHang::ghiNhan($this->database, (string) $hoaDon['MaKH']);
+                    }
                 }
 
                 if (in_array($trangThaiMoi, ['da_huy', 'da_hoan_hang'], true)) {
@@ -456,7 +483,7 @@ final class OrderData
                         'Không thể xác nhận thanh toán cho hóa đơn chưa có phương thức hợp lệ.'
                     );
                 }
-                if (in_array($trangThaiHienTai, ['da_huy', 'da_hoan_hang'], true)) {
+                if (in_array($trangThaiHienTai, ['da_huy', 'da_hoan_hang', 'giao_that_bai'], true)) {
                     throw new OrderException(
                         'invalid_payment_transition',
                         409,
@@ -518,6 +545,11 @@ final class OrderData
             }
 
             $this->database->commit();
+            if (isset($viPham['maLanKhoa'])) {
+                $viPham['trangThaiThu'] = KhoaTaiKhoan::guiThu($this->database, $viPham['maLanKhoa']);
+                $viPham['daKhoa'] = true;
+            }
+            unset($viPham['maLanKhoa']);
             return $ketQua;
         } catch (Throwable $loi) {
             if ($this->database->inTransaction()) {
@@ -530,7 +562,7 @@ final class OrderData
     private function layTaiKhoanKhoa(string $maTK): ?array
     {
         $cauTruyVan = $this->database->prepare(
-            'SELECT MaKH, VaiTro
+            'SELECT MaKH, VaiTro, TrangThai
              FROM taikhoan
              WHERE MaTK = :maTK
              FOR UPDATE'
@@ -662,7 +694,7 @@ final class OrderData
         }
 
         $cauTruyVan = $this->database->prepare(
-            "SELECT h.MaHD, h.Ngaylap, h.MaKH, h.MaNv,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
                     h.PhuongThucThanhToan AS phuongThuc,

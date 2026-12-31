@@ -493,7 +493,8 @@ if ($duongDan === '/api/don-hang') {
         if (!Auth::yeuCauMotTrongCacQuyen(['don_hang.xem_cua_minh', 'don_hang.xem_tat_ca'])) {
             return;
         }
-
+        
+        
         $nguoiDung = Auth::nguoiDungHienTai();
         $taoDieuKhienDonHang()->hienThiDanhSach($nguoiDung);
         return;
@@ -513,6 +514,22 @@ if ($duongDan === '/api/don-hang') {
     if ($duLieu === null) {
         return;
     }
+ 
+    // [THÊM] Chuẩn hóa và kiểm tra định dạng số điện thoại
+        $soDienThoai = trim((string) ($duLieu['soDienThoai'] ?? ''));
+        $soDienThoai = (string) preg_replace('/[\s.-]/', '', $soDienThoai);
+        $soDienThoai = (string) preg_replace('/^\+84/', '0', $soDienThoai);
+
+    if ($soDienThoai === '' || preg_match('/^0[35789]\d{8}$/', $soDienThoai) !== 1) {
+        JsonResponse::gui([
+            'error' => [
+            'code' => 'invalid_phone',
+            'message' => 'Số điện thoại không hợp lệ ',
+        ],
+        ], 422);
+        return;
+    }
+    
 
     $nguoiDung = Auth::nguoiDungHienTai();
     $taoDieuKhienDonHang()->taoDonHang($duLieu, (string) ($nguoiDung['id'] ?? ''));
@@ -537,9 +554,9 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    // Lớp 1: phải có ít nhất một quyền xử lý đơn/thanh toán, và CSRF hợp lệ.
+    // Lớp 1: phải có ít nhất một quyền xử lý đơn/thanh toán (hoặc tự hủy đơn của mình), và CSRF hợp lệ.
     if (
-        !Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien'])
+        !Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'don_hang.huy_cua_minh', 'thanh_toan.xac_nhan', 'thanh_toan.hoan_tien'])
         || !Auth::kiemTraTokenCsrf()
     ) {
         return;
@@ -550,18 +567,91 @@ if (preg_match('#^/api/don-hang/([^/]+)$#D', $duongDan, $khop) === 1) {
         return;
     }
 
-    // Lớp 2: từng thao tác cụ thể cần đúng quyền của nó (đổi trạng thái / xác nhận tiền / hoàn tiền).
-    foreach (OrderController::quyenCanChoCapNhat($duLieu) as $quyenCan) {
-        if (!Auth::yeuCauQuyen($quyenCan)) {
+    // Lớp 2: từng thao tác cụ thể cần đúng quyền của nó (hủy đơn của mình / đổi trạng thái / xác nhận tiền / hoàn tiền).
+    $laYeuCauTuHuy = ($duLieu['trangThai'] ?? null) === 'da_huy'
+        && ($duLieu['trangThaiThanhToan'] ?? null) === null;
+    if ($laYeuCauTuHuy) {
+        if (!Auth::yeuCauMotTrongCacQuyen(['don_hang.cap_nhat', 'don_hang.huy_cua_minh'])) {
             return;
+        }
+    } else {
+        foreach (OrderController::quyenCanChoCapNhat($duLieu) as $quyenCan) {
+            if (!Auth::yeuCauQuyen($quyenCan)) {
+                return;
+            }
         }
     }
 
-    $taoDieuKhienDonHang()->capNhatDonHang($maHD, $duLieu);
+    $taoDieuKhienDonHang()->capNhatDonHang($maHD, $duLieu, Auth::nguoiDungHienTai());
+    return;
+}
+
+// ---------- Nhà cung cấp (nhân viên & admin) ----------
+if ($duongDan === '/api/nha-cung-cap/ma-goi-y') {
+    if ($phuongThuc !== 'GET') {
+        $tuChoiPhuongThuc('GET');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.them')) {
+        return;
+    }
+
+    $taoDieuKhienSanPham()->goiYMaNhaCungCap();
+    return;
+}
+
+if ($duongDan === '/api/nha-cung-cap') {
+    if ($phuongThuc === 'GET') {
+        if (!Auth::yeuCauMotTrongCacQuyen(['nha_cung_cap.xem', 'san_pham.them', 'san_pham.sua', 'quan_tri.xem'])) {
+            return;
+        }
+        $taoDieuKhienSanPham()->hienThiDanhSachNhaCungCap();
+        return;
+    }
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('GET, POST');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.them') || !Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienSanPham()->taoNhaCungCap($duLieu);
+    }
+    return;
+}
+
+if (preg_match('#^/api/nha-cung-cap/([^/]+)$#D', $duongDan, $khop) === 1) {
+    if (!in_array($phuongThuc, ['PUT', 'PATCH'], true)) {
+        $tuChoiPhuongThuc('PUT, PATCH');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('nha_cung_cap.sua') || !Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienSanPham()->capNhatNhaCungCap(rawurldecode($khop[1]), $duLieu);
+    }
     return;
 }
 
 // ---------- Sản phẩm ----------
+if ($duongDan === '/api/san-pham/ma-goi-y') {
+    if ($phuongThuc !== 'GET') {
+        $tuChoiPhuongThuc('GET');
+        return;
+    }
+    if (!Auth::yeuCauQuyen('san_pham.them')) {
+        return;
+    }
+
+    $taoDieuKhienSanPham()->goiYMaSanPham();
+    return;
+}
 if ($duongDan === '/api/san-pham') {
     if ($phuongThuc === 'GET') {
         // Chỉ nhân viên/admin mới được xem cả sản phẩm đã ẩn (?tatca=1).
@@ -589,11 +679,18 @@ if (preg_match('#^/api/san-pham/([^/]+)(/hinh-anh|/an|/khoi-phuc)?$#D', $duongDa
     $hauTo = $khop[2] ?? '';
 
     if ($hauTo === '/hinh-anh') {
-        if ($phuongThuc !== 'GET') {
-            $tuChoiPhuongThuc('GET');
+        if ($phuongThuc === 'GET') {
+            $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
             return;
         }
-        $taoDieuKhienSanPham()->hienThiHinhAnh($maSP);
+        if ($phuongThuc !== 'POST') {
+            $tuChoiPhuongThuc('GET, POST');
+            return;
+        }
+        if (!Auth::yeuCauMotTrongCacQuyen(['san_pham.them', 'san_pham.sua']) || !Auth::kiemTraTokenCsrf()) {
+            return;
+        }
+        $taoDieuKhienSanPham()->taiLenHinhAnh($maSP, $_FILES['anh'] ?? null);
         return;
     }
 

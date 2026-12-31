@@ -11,13 +11,14 @@ final class Auth
         'san_pham.xem', 'ho_so.xem', 'ho_so.sua',
         // Giỏ hàng, đặt hàng, thanh toán: chỉ khách hàng
         'gio_hang.dung',
-        'don_hang.tao', 'don_hang.xem_cua_minh',
+        'don_hang.tao', 'don_hang.xem_cua_minh', 'don_hang.huy_cua_minh',
         'thanh_toan.tao',
     ];
 
     private const QUYEN_NHAN_VIEN = [
         'san_pham.xem', 'quan_tri.xem',
         'san_pham.them', 'san_pham.sua', 'san_pham.an',
+        'nha_cung_cap.xem', 'nha_cung_cap.them', 'nha_cung_cap.sua',
         // Nhân viên chỉ XEM toàn bộ đơn hàng, không đổi trạng thái / xác nhận tiền
         'don_hang.xem_tat_ca',
     ];

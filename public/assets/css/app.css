@@ -6438,22 +6438,35 @@ html[data-theme="light"] .nhan-san-pham {
   color: #70480e !important;
 }
 html[data-theme="light"] #hopTaiKhoan .dau-hop h2,
-html[data-theme="light"] #hopTaiKhoan .form-nhom label {
+html[data-theme="light"] .form-nhom label,
+html[data-theme="light"] .st-checkout-form .form-nhom label,
+html[data-theme="light"] .st-payment-fieldset legend,
+html[data-theme="light"] .st-payment-fieldset label {
   color: #252b25 !important;
+}
+html[data-theme="light"] .st-payment-fieldset label {
+  border-color: #d7e1d4 !important;
+  background: #ffffff !important;
 }
 html[data-theme="light"] #hopTaiKhoan .dau-hop p,
-html[data-theme="light"] #hopTaiKhoan .form-nhom small {
+html[data-theme="light"] .form-nhom small {
   color: #536057 !important;
 }
-html[data-theme="light"] #hopTaiKhoan .form-nhom input,
-html[data-theme="light"] #hopTaiKhoan .form-nhom select,
-html[data-theme="light"] #hopTaiKhoan .form-nhom textarea {
+html[data-theme="light"] .form-nhom input,
+html[data-theme="light"] .form-nhom select,
+html[data-theme="light"] .form-nhom textarea {
   border-color: #aebdae !important;
-  background: #fff !important;
+  background: #ffffff !important;
   color: #252b25 !important;
 }
-html[data-theme="light"] #hopTaiKhoan .form-nhom input::placeholder,
-html[data-theme="light"] #hopTaiKhoan .form-nhom textarea::placeholder {
+html[data-theme="light"] .form-nhom input:focus,
+html[data-theme="light"] .form-nhom select:focus,
+html[data-theme="light"] .form-nhom textarea:focus {
+  border-color: #176b42 !important;
+  background: #ffffff !important;
+}
+html[data-theme="light"] .form-nhom input::placeholder,
+html[data-theme="light"] .form-nhom textarea::placeholder {
   color: #68736b !important;
 }
 html[data-theme="light"] #hopTaiKhoan .ghi-chu {
@@ -6522,4 +6535,61 @@ html[data-theme="light"] .st-admin-page table tbody tr:focus-within,
 html[data-theme="light"] .st-admin-page table tbody tr:focus-within > td {
   background-color: #e9f2e8 !important;
   color: #252b25 !important;
+}
+
+/* Xác nhận nguyên nhân giao hàng thất bại và thông báo khi đăng nhập. */
+dialog.vp-nhan-hang {
+  margin: auto;
+  width: min(430px, calc(100% - 32px));
+  padding: 24px;
+  box-sizing: border-box;
+  color: #e7f2eb;
+  background: #12231c;
+  border: 1px solid #3c594d;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+dialog.vp-nhan-hang h2 {
+  margin: 0 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  color: #ffcf88;
+}
+dialog.vp-nhan-hang p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+  white-space: pre-line;
+}
+dialog.vp-nhan-hang button {
+  font-size: 15px;
+  line-height: 1.4;
+  border: 0;
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 10px;
+  font-weight: 600;
+  color: #092419;
+  background: #86e4b0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+dialog.vp-nhan-hang button[data-lua-chon="khach_khong_nhan"] {
+  background: #ffd295;
+  color: #422204;
+}
+dialog.vp-nhan-hang button[data-lua-chon=""] {
+  color: #d5e8dd;
+  background: #263b32;
+}
+dialog.vp-nhan-hang button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+html[data-theme="light"] dialog.vp-nhan-hang h2 {
+  color: #90410b;
+}
+html[data-theme="light"] dialog.vp-nhan-hang button:focus-visible {
+  outline-color: #155f42;
 }

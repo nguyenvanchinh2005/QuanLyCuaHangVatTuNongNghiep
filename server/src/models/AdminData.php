@@ -1,8 +1,12 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ViPhamNhanHang.php';
+
 final class AdminData
 {
+    public const NGUONG_BOM_HANG_KHOA = ViPhamNhanHang::LAN_KHOA;
+
     public function __construct(private readonly PDO $database)
     {
     }
@@ -10,7 +14,7 @@ final class AdminData
     public function danhSachDonHang(): array
     {
         $cauTruyVan = $this->database->query(
-            "SELECT h.MaHD, h.Ngaylap,
+            "SELECT h.MaHD, h.Ngaylap, h.NgayTao,
                    COALESCE(h.TenNguoiNhan, k.TenKH, h.MaKH, 'Khách lẻ') AS khach,
                    h.SDTNhan AS soDienThoai,
                    h.DiaChiGiao AS diaChiGiao,
@@ -27,7 +31,7 @@ final class AdminData
                  FROM cthoadon
                  GROUP BY MaHD
              ) ct ON ct.MaHD = h.MaHD
-             ORDER BY h.Ngaylap DESC, h.MaHD DESC"
+             ORDER BY COALESCE(h.NgayTao, h.Ngaylap) DESC, h.MaHD DESC"
         );
 
         return $cauTruyVan->fetchAll();
@@ -36,14 +40,26 @@ final class AdminData
     public function danhSachTaiKhoan(): array
     {
         $cauTruyVan = $this->database->query(
-            'SELECT MaTK, TenTK, VaiTro, Email, TrangThai
-             FROM taikhoan
-             ORDER BY TenTK, MaTK'
+            "SELECT t.MaTK, t.TenTK, t.VaiTro, t.Email, t.TrangThai,
+                    t.LyDoKhoa, t.KhoaLuc, t.TrangThaiThuKhoa, t.SoLanKhongNhan
+             FROM taikhoan t
+             ORDER BY t.TenTK, t.MaTK"
         );
 
         return array_map(static function (array $taiKhoan): array {
-            $taiKhoan['VaiTro'] = Auth::chuanHoaVaiTro((string) $taiKhoan['VaiTro']);
+            $vaiTro = Auth::chuanHoaVaiTro((string) $taiKhoan['VaiTro']);
+            $soLanKhongNhan = (int) ($taiKhoan['SoLanKhongNhan'] ?? 0);
+
+            $taiKhoan['VaiTro'] = $vaiTro;
             $taiKhoan['TrangThai'] = (int) ($taiKhoan['TrangThai'] ?? 1) === 1;
+            $taiKhoan['LyDoKhoa'] = $taiKhoan['LyDoKhoa'] !== null ? (string) $taiKhoan['LyDoKhoa'] : null;
+            $taiKhoan['KhoaLuc'] = $taiKhoan['KhoaLuc'] !== null ? (string) $taiKhoan['KhoaLuc'] : null;
+            $taiKhoan['SoLanKhongNhan'] = $soLanKhongNhan;
+            $taiKhoan['LanCanhCao'] = ViPhamNhanHang::canhCao($soLanKhongNhan)['lanCanhCao'] ?? null;
+            $taiKhoan['NguongKhoaBomHang'] = self::NGUONG_BOM_HANG_KHOA;
+            $taiKhoan['DuDieuKienKhoa'] = $vaiTro === Auth::KHACH_HANG
+                && $soLanKhongNhan >= self::NGUONG_BOM_HANG_KHOA;
+
             return $taiKhoan;
         }, $cauTruyVan->fetchAll());
     }
