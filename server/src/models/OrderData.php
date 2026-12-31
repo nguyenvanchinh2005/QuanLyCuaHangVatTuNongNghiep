@@ -142,6 +142,44 @@ final class OrderData
     // =========================================================================
     // LUỒNG TẠO ĐƠN HÀNG VÀ GIAO DỊCH DATABASE (TRANSACTION & TRỪ TỒN KHO)
     // =========================================================================
+    public function tinhTamTinhDongHang(array $dongHang): float
+    {
+        $thamSo = [];
+        $danhSachMa = [];
+        foreach ($dongHang as $viTri => $dong) {
+            $tenThamSo = 'maSP' . $viTri;
+            $danhSachMa[] = ':' . $tenThamSo;
+            $thamSo[$tenThamSo] = $dong['MaSP'];
+        }
+
+        $cauTruyVan = $this->database->prepare(
+            'SELECT MaSP, Giaban
+             FROM sanpham
+             WHERE MaSP IN (' . implode(', ', $danhSachMa) . ')'
+        );
+        $cauTruyVan->execute($thamSo);
+
+        $giaTheoMa = [];
+        foreach ($cauTruyVan->fetchAll() as $dong) {
+            $giaTheoMa[(string) $dong['MaSP']] = (float) $dong['Giaban'];
+        }
+
+        $tamTinh = 0.0;
+        foreach ($dongHang as $dong) {
+            $maSP = $dong['MaSP'];
+            if (!isset($giaTheoMa[$maSP])) {
+                throw new OrderException(
+                    'product_not_found',
+                    422,
+                    'Một sản phẩm trong giỏ hàng không còn tồn tại.'
+                );
+            }
+            $tamTinh += $giaTheoMa[$maSP] * $dong['SlBan'];
+        }
+
+        return $tamTinh;
+    }
+
     public function taoDonHang(string $maTK, array $donHang): array
     {
         // 1. Mở giao dịch Transaction đảm bảo an toàn tuyệt đối
@@ -192,9 +230,11 @@ final class OrderData
             $taoHoaDon = $this->database->prepare(
                 'INSERT INTO hoadon (
                     MaHD, Ngaylap, MaKH, MaNv, TenNguoiNhan, SDTNhan, DiaChiGiao,
+                    ViDo, KinhDo,
                     PhuongThucThanhToan, TrangThai, TrangThaiThanhToan
                 ) VALUES (
                     :maHD, CURDATE(), :maKH, NULL, :tenNguoiNhan, :sdtNhan, :diaChiGiao,
+                    :viDo, :kinhDo,
                     :phuongThuc, :trangThai, :trangThaiThanhToan
                 )'
             );
@@ -209,6 +249,8 @@ final class OrderData
                         'tenNguoiNhan' => $donHang['tenNguoiNhan'],
                         'sdtNhan' => $donHang['soDienThoai'],
                         'diaChiGiao' => $donHang['diaChiGiao'],
+                        'viDo' => $donHang['viDo'],
+                        'kinhDo' => $donHang['kinhDo'],
                         'phuongThuc' => $donHang['phuongThucThanhToan'],
                         'trangThai' => 'cho_xac_nhan',
                         'trangThaiThanhToan' => 'cho_thanh_toan',
@@ -270,18 +312,34 @@ final class OrderData
                 }
             }
 
-            // Tính tổng tiền từ chi tiết đơn hàng trong database.
+            // Đọc tổng tiền hàng từ cthoadon, tính phí ship phía server và cập nhật hoadon
+            $layTienHang = $this->database->prepare(
+                'SELECT COALESCE(SUM(ThanhTien), 0)
+                 FROM cthoadon
+                 WHERE MaHD = :maHDChiTiet'
+            );
+            $layTienHang->execute(['maHDChiTiet' => $maHD]);
+            $tienHang = (float) $layTienHang->fetchColumn();
+
+            $ketQuaShip = ShippingService::tinhPhiTheoToaDo(
+                (float) $donHang['viDo'],
+                (float) $donHang['kinhDo'],
+                $tienHang
+            );
+            $phiVanChuyen = $ketQuaShip['phiShip'];
+            $tongThanhToan = $tienHang + $phiVanChuyen;
+
             $capNhatTongTien = $this->database->prepare(
                 'UPDATE hoadon
-                 SET TongTien = (
-                     SELECT COALESCE(SUM(ThanhTien), 0)
-                     FROM cthoadon
-                     WHERE MaHD = :maHDChiTiet
-                 )
+                 SET KhoangCachKm = :khoangCachKm,
+                     PhiVanChuyen = :phiVanChuyen,
+                     TongTien = :tongThanhToan
                  WHERE MaHD = :maHDHoaDon'
             );
             $capNhatTongTien->execute([
-                'maHDChiTiet' => $maHD,
+                'khoangCachKm' => $ketQuaShip['khoangCachKm'],
+                'phiVanChuyen' => $phiVanChuyen,
+                'tongThanhToan' => $tongThanhToan,
                 'maHDHoaDon' => $maHD,
             ]);
 
@@ -324,6 +382,10 @@ final class OrderData
             "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
+                    h.ViDo AS viDo,
+                    h.KinhDo AS kinhDo,
+                    h.KhoangCachKm AS khoangCachKm,
+                    h.PhiVanChuyen AS phiVanChuyen,
                     h.PhuongThucThanhToan AS phuongThuc,
                     h.TrangThai AS trangThai,
                     h.TrangThaiThanhToan AS trangThaiThanhToan,
@@ -674,6 +736,10 @@ final class OrderData
             "SELECT h.MaHD, h.Ngaylap, h.NgayTao, h.MaKH, h.MaNv,
                     h.TenNguoiNhan AS tenNguoiNhan, h.SDTNhan AS soDienThoai,
                     h.DiaChiGiao AS diaChiGiao,
+                    h.ViDo AS viDo,
+                    h.KinhDo AS kinhDo,
+                    h.KhoangCachKm AS khoangCachKm,
+                    h.PhiVanChuyen AS phiVanChuyen,
                     h.PhuongThucThanhToan AS phuongThuc,
                     h.TrangThai AS trangThai,
                     h.TrangThaiThanhToan AS trangThaiThanhToan,

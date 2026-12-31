@@ -19,6 +19,7 @@ require_once __DIR__ . '/../services/VnPayService.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../controllers/TaiKhoanController.php';
 require_once __DIR__ . '/../controllers/ProfileController.php';
+require_once __DIR__ . '/../services/ShippingService.php';
 
 // Dùng lại kết nối chung do public/index.php tạo; nếu file này được gọi riêng thì tự tạo.
 if (!isset($ketNoi) || !is_callable($ketNoi)) {
@@ -484,6 +485,24 @@ if ($duongDan === '/api/don-hang/phuong-thuc') {
 
     // Công khai danh sách phương thức; thông tin ngân hàng chỉ gửi cho người có quyền đặt hàng.
     $taoDieuKhienDonHang()->hienThiPhuongThucThanhToan(Auth::coQuyen('don_hang.tao'));
+    return;
+}
+
+if ($duongDan === '/api/don-hang/tinh-phi-ship') {
+    if ($phuongThuc !== 'POST') {
+        $tuChoiPhuongThuc('POST');
+        return;
+    }
+
+    // Cho phép cả khách chưa đăng nhập xem trước phí ship, nhưng vẫn bắt buộc CSRF token.
+    if (!Auth::kiemTraTokenCsrf()) {
+        return;
+    }
+
+    $duLieu = $docDuLieuJson();
+    if ($duLieu !== null) {
+        $taoDieuKhienDonHang()->tinhPhiShip($duLieu);
+    }
     return;
 }
 

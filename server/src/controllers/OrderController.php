@@ -81,6 +81,50 @@ final class OrderController
                 ['ma' => 'cod', 'ten' => 'Thanh toán khi nhận hàng'],
                 ['ma' => 'vnpay', 'ten' => 'Thanh toán trực tuyến qua VNPay'],
             ],
+            'toaDoCuaHang' => ShippingService::toaDoCuaHang(),
+        ]);
+    }
+
+        public function tinhPhiShip(array $duLieu): void
+    {
+        $viDoRaw = $duLieu['viDo'] ?? null;
+        $kinhDoRaw = $duLieu['kinhDo'] ?? null;
+        if (!is_numeric($viDoRaw) || !is_numeric($kinhDoRaw)) {
+            $this->guiLoi('invalid_coordinates', 'Vui lòng chọn vị trí giao hàng hợp lệ trên bản đồ.', 422);
+            return;
+        }
+
+        $viDo = (float) $viDoRaw;
+        $kinhDo = (float) $kinhDoRaw;
+        if (!ShippingService::toaDoHopLe($viDo, $kinhDo)) {
+            $this->guiLoi('invalid_coordinates', 'Vị trí giao hàng nằm ngoài phạm vi phục vụ.', 422);
+            return;
+        }
+
+        $dongHang = $this->kiemTraDongHang($duLieu['dongHang'] ?? null);
+        if ($dongHang === null) {
+            return;
+        }
+
+        try {
+            $tienHang = $this->orderData->tinhTamTinhDongHang($dongHang);
+            $ketQua = ShippingService::tinhPhiTheoToaDo($viDo, $kinhDo, $tienHang);
+        } catch (OrderException $loi) {
+            $this->guiLoi($loi->errorCode, $loi->getMessage(), $loi->httpStatus);
+            return;
+        } catch (InvalidArgumentException $loi) {
+            $this->guiLoi('invalid_coordinates', $loi->getMessage(), 422);
+            return;
+        }
+
+        JsonResponse::gui([
+            'khoangCachKm' => $ketQua['khoangCachKm'],
+            'loaiGiao' => $ketQua['loaiGiao'],
+            'tamTinh' => $tienHang,
+            'phiGoc' => $ketQua['phiGoc'],
+            'troGia' => $ketQua['troGia'],
+            'phiVanChuyen' => $ketQua['phiShip'],
+            'tongCong' => $tienHang + $ketQua['phiShip'],
         ]);
     }
 
@@ -198,11 +242,13 @@ final class OrderController
         $ten = $duLieu['tenNguoiNhan'] ?? null;
         $sdt = $duLieu['soDienThoai'] ?? null;
         $diaChi = $duLieu['diaChiGiao'] ?? null;
+        $diaChiBanDo = $duLieu['diaChiBanDo'] ?? '';
+        $viDoRaw = $duLieu['viDo'] ?? null;
+        $kinhDoRaw = $duLieu['kinhDo'] ?? null;
         $phuongThuc = $duLieu['phuongThucThanhToan'] ?? null;
-        $dongHangNhap = $duLieu['dongHang'] ?? null;
 
         if (!is_string($ten) || !is_string($sdt) || !is_string($diaChi)
-            || !is_string($phuongThuc) || !is_array($dongHangNhap)) {
+            || !is_string($phuongThuc) || !is_string($diaChiBanDo)) {
             $this->guiLoi('invalid_order_data', 'Vui lòng cung cấp đầy đủ thông tin nhận hàng và sản phẩm.', 422);
             return null;
         }
@@ -210,6 +256,7 @@ final class OrderController
         $ten = trim($ten);
         $sdt = trim($sdt);
         $diaChi = trim($diaChi);
+        $diaChiBanDo = trim($diaChiBanDo);
         if (
             $ten === '' || preg_match_all('/./us', $ten) > 100
             || preg_match('/\A[0-9]{8,15}\z/', $sdt) !== 1
@@ -219,11 +266,48 @@ final class OrderController
             return null;
         }
 
+        if (!is_numeric($viDoRaw) || !is_numeric($kinhDoRaw)) {
+            $this->guiLoi('invalid_coordinates', 'Vui lòng chọn vị trí giao hàng trên bản đồ.', 422);
+            return null;
+        }
+        $viDo = (float) $viDoRaw;
+        $kinhDo = (float) $kinhDoRaw;
+        if (!ShippingService::toaDoHopLe($viDo, $kinhDo)) {
+            $this->guiLoi('invalid_coordinates', 'Tọa độ giao hàng nằm ngoài phạm vi phục vụ.', 422);
+            return null;
+        }
+
         if (!in_array($phuongThuc, ['cod', 'vnpay'], true)) {
             $this->guiLoi('invalid_payment_method', 'Phương thức thanh toán không hợp lệ.', 422);
             return null;
         }
-        if (!array_is_list($dongHangNhap) || $dongHangNhap === [] || count($dongHangNhap) > 50) {
+
+        $dongHang = $this->kiemTraDongHang($duLieu['dongHang'] ?? null);
+        if ($dongHang === null) {
+            return null;
+        }
+
+        // Ghép số nhà/ghi chú với tên đường từ ghim bản đồ, giới hạn 255 ký tự UTF-8 (không phụ thuộc ext-mbstring)
+        $diaChiDayDu = $diaChiBanDo !== '' ? ($diaChi . ' — ' . $diaChiBanDo) : $diaChi;
+        if (preg_match_all('/./us', $diaChiDayDu) > 255) {
+            $diaChiDayDu = (string) preg_replace('/\A(.{255}).*\z/us', '$1', $diaChiDayDu);
+        }
+
+        return [
+            'tenNguoiNhan' => $ten,
+            'soDienThoai' => $sdt,
+            'diaChiGiao' => $diaChiDayDu,
+            'viDo' => round($viDo, 7),
+            'kinhDo' => round($kinhDo, 7),
+            'phuongThucThanhToan' => $phuongThuc,
+            'dongHang' => $dongHang,
+        ];
+    }
+
+    private function kiemTraDongHang(mixed $dongHangNhap): ?array
+    {
+        if (!is_array($dongHangNhap) || !array_is_list($dongHangNhap)
+            || $dongHangNhap === [] || count($dongHangNhap) > 50) {
             $this->guiLoi('invalid_order_items', 'Đơn hàng phải có từ 1 đến 50 dòng sản phẩm.', 422);
             return null;
         }
@@ -255,13 +339,7 @@ final class OrderController
             $dongHang[] = ['MaSP' => $maSP, 'SlBan' => $soLuong];
         }
 
-        return [
-            'tenNguoiNhan' => $ten,
-            'soDienThoai' => $sdt,
-            'diaChiGiao' => $diaChi,
-            'phuongThucThanhToan' => $phuongThuc,
-            'dongHang' => $dongHang,
-        ];
+        return $dongHang;
     }
 
     private function guiLoi(string $ma, string $thongBao, int $maHttp): void
