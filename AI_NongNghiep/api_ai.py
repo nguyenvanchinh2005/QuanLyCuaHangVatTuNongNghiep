@@ -1,16 +1,13 @@
-
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 import os
-
 from nhanDien import du_doan_anh
 
 app = FastAPI(
     title="API Nhan Dien Benh Cay",
     version="1.0.0"
 )
-
 
 @app.get("/")
 def trang_chu():
@@ -19,12 +16,9 @@ def trang_chu():
         "thongBao": "API AI dang hoat dong"
     }
 
-
 @app.post("/nhan-dien")
 async def nhan_dien(anh: UploadFile = File(...)):
-
     duong_dan_tam = None
-
     try:
         dinh_dang = Path(anh.filename or "").suffix.lower()
 
@@ -35,7 +29,6 @@ async def nhan_dien(anh: UploadFile = File(...)):
             )
 
         noi_dung = await anh.read()
-
         if not noi_dung:
             raise HTTPException(
                 status_code=400,
@@ -48,15 +41,15 @@ async def nhan_dien(anh: UploadFile = File(...)):
         ) as tep_tam:
             tep_tam.write(noi_dung)
             duong_dan_tam = tep_tam.name
-
         ket_qua = du_doan_anh(duong_dan_tam)
-
         return {
             "thanhCong": True,
             "loaiCay": ket_qua["loaiCay"],
             "loaiCayHienThi": ket_qua["loaiCayHienThi"],
             "tinhTrang": ket_qua["tinhTrang"],
-            "tinhTrangHienThi": ket_qua["tinhTrangHienThi"]
+            "tinhTrangHienThi": ket_qua["tinhTrangHienThi"],
+            "doTinCayLoaiCay": ket_qua["doTinCayLoaiCay"],
+            "doTinCayTinhTrang": ket_qua["doTinCayTinhTrang"]
         }
 
     except HTTPException:

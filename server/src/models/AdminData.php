@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ViPhamNhanHang.php';
+
 final class AdminData
 {
-    public const NGUONG_BOM_HANG_KHOA = 3;
+    public const NGUONG_BOM_HANG_KHOA = ViPhamNhanHang::LAN_KHOA;
 
     public function __construct(private readonly PDO $database)
     {
@@ -39,15 +41,8 @@ final class AdminData
     {
         $cauTruyVan = $this->database->query(
             "SELECT t.MaTK, t.TenTK, t.VaiTro, t.Email, t.TrangThai,
-                    t.LyDoKhoa, t.KhoaLuc,
-                    COALESCE(bh.SoLanKhongNhan, 0) AS SoLanKhongNhan
+                    t.LyDoKhoa, t.KhoaLuc, t.TrangThaiThuKhoa, t.SoLanKhongNhan
              FROM taikhoan t
-             LEFT JOIN (
-                 SELECT MaKH, COUNT(*) AS SoLanKhongNhan
-                 FROM hoadon
-                 WHERE TrangThai = 'giao_that_bai' AND MaKH IS NOT NULL
-                 GROUP BY MaKH
-             ) bh ON bh.MaKH = t.MaKH
              ORDER BY t.TenTK, t.MaTK"
         );
 
@@ -60,6 +55,7 @@ final class AdminData
             $taiKhoan['LyDoKhoa'] = $taiKhoan['LyDoKhoa'] !== null ? (string) $taiKhoan['LyDoKhoa'] : null;
             $taiKhoan['KhoaLuc'] = $taiKhoan['KhoaLuc'] !== null ? (string) $taiKhoan['KhoaLuc'] : null;
             $taiKhoan['SoLanKhongNhan'] = $soLanKhongNhan;
+            $taiKhoan['LanCanhCao'] = ViPhamNhanHang::canhCao($soLanKhongNhan)['lanCanhCao'] ?? null;
             $taiKhoan['NguongKhoaBomHang'] = self::NGUONG_BOM_HANG_KHOA;
             $taiKhoan['DuDieuKienKhoa'] = $vaiTro === Auth::KHACH_HANG
                 && $soLanKhongNhan >= self::NGUONG_BOM_HANG_KHOA;

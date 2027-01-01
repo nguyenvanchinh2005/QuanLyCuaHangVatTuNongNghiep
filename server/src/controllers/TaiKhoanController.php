@@ -58,7 +58,10 @@ final class TaiKhoanController
             $lyDoKhoa = $lyDoNhap;
         }
 
-        $ketQua = $this->authData->datTrangThaiAnToan($maTK, $hoatDong, (string) Auth::idNguoiDung(), $lyDoKhoa);
+        $trangThaiThu = null;
+        $ketQua = $this->authData->datTrangThaiAnToan(
+            $maTK, $hoatDong, (string) Auth::idNguoiDung(), $lyDoKhoa, $trangThaiThu
+        );
         if (!$this->baoKetQua($ketQua, 'khóa')) {
             return;
         }
@@ -72,6 +75,7 @@ final class TaiKhoanController
         JsonResponse::gui([
             'message' => $hoatDong ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.',
             'lyDoKhoa' => $lyDoKhoa,
+            'trangThaiThu' => $trangThaiThu,
         ]);
     }
 

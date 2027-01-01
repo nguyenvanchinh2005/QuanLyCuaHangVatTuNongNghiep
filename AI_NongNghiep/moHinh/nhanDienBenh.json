@@ -1,15 +1,16 @@
 [
-    "caChuaDom",
+    "caChuaChayLaSom",
+    "caChuaDomVong",
     "caChuaKhoe",
-    "caPheKhoe",
-    "caPheThanThu",
+    "khoaiTayChayLaSom",
     "khoaiTayKhoe",
-    "khoaiTayThoi",
+    "khoaiTayMocSuong",
+    "luaBacLa",
+    "luaChayBiaLa",
     "luaDaoOn",
     "luaKhoVan",
     "luaKhoe",
-    "mongToiDomMatCua",
-    "mongToiKhoe",
-    "otBoTri",
-    "otKhoe"
+    "ngoDomLaXam",
+    "ngoGiSat",
+    "ngoKhoe"
 ]

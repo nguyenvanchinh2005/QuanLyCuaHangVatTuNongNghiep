@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ViPhamNhanHang.php';
+
 require_once dirname(__DIR__) . '/services/EmailService.php';
 
 final class AuthController
@@ -159,19 +161,30 @@ final class AuthController
         }
 
         if ((int) ($taiKhoan['trang_thai'] ?? 1) !== 1) {
+            // Chỉ công bố lý do sau khi đã đối chiếu đúng mật khẩu.
+            $lyDo = trim((string) ($taiKhoan['ly_do_khoa'] ?? ''));
             JsonResponse::gui([
-                'error' => ['code' => 'account_locked', 'message' => 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'],
+                'error' => [
+                    'code' => 'account_locked',
+                    'message' => 'Tài khoản đã bị khóa.'
+                        . ($lyDo !== '' ? ' Lý do: ' . $lyDo : '')
+                        . ' Vui lòng liên hệ quản trị viên để được hỗ trợ.',
+                ],
             ], 403);
             return;
         }
 
         unset($_SESSION['login_failed_count'], $_SESSION['login_locked_until']);
+        $canhCao = Auth::chuanHoaVaiTro((string) $taiKhoan['vai_tro']) === Auth::KHACH_HANG
+            ? ViPhamNhanHang::canhCao((int) ($taiKhoan['so_lan_khong_nhan'] ?? 0))
+            : null;
 
         session_regenerate_id(true);
         $_SESSION['nguoi_dung'] = Auth::taoThongTinNguoiDung($taiKhoan);
         unset($_SESSION['csrf_token']);
 
         JsonResponse::gui([
+            'canhCaoNhanHang' => $canhCao,
             'nguoiDung' => $_SESSION['nguoi_dung'],
             'csrfToken' => Auth::taoTokenCsrf(),
         ]);

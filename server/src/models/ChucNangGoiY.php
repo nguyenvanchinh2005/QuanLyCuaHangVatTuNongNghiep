@@ -10,7 +10,7 @@ final class ChucNangGoiY
     public function layGoiY(
         ?string $maKH,
         ?string $maKhach,
-        int $soLuong = 8
+        int $soLuong = 4
     ): array {
         if ($maKH === null && $maKhach === null) {
             return [];

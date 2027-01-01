@@ -41,7 +41,7 @@ final class ChucNangGoiYController
         return $this->goiY->layGoiY(
             $maKH,
             $maKhach,
-            8
+            4
         );
     }
 }
