@@ -6536,7 +6536,6 @@ html[data-theme="light"] .st-admin-page table tbody tr:focus-within > td {
   background-color: #e9f2e8 !important;
   color: #252b25 !important;
 }
-
 /* Xác nhận nguyên nhân giao hàng thất bại và thông báo khi đăng nhập. */
 dialog.vp-nhan-hang {
   margin: auto;
@@ -6592,4 +6591,20 @@ html[data-theme="light"] dialog.vp-nhan-hang h2 {
 }
 html[data-theme="light"] dialog.vp-nhan-hang button:focus-visible {
   outline-color: #155f42;
+}
+.khung-ban-do-giao-hang {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  height: 260px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--vp-border, rgba(255, 255, 255, 0.12));
+}
+/* Chống lớp control của Leaflet đè lên Header sticky hoặc Modal <dialog> */
+.khung-ban-do-giao-hang .leaflet-pane,
+.khung-ban-do-giao-hang .leaflet-top,
+.khung-ban-do-giao-hang .leaflet-bottom {
+  z-index: 2 !important;
 }
