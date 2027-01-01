@@ -2903,7 +2903,7 @@ function veThanhToan() {
   const ghiChuThanhToan = noiDung.querySelector("#formThanhToan > p");
   if (ghiChuThanhToan) {
     ghiChuThanhToan.textContent = laKhachHang
-      ? "Giá và tồn kho sẽ được kiểm tra lại trên máy chủ khi đặt hàng. Phí giao hàng được tính tự động theo khoảng cách."
+      ? "Phí giao hàng được tính tự động theo khoảng cách."
       : "Bạn cần đăng nhập bằng tài khoản khách hàng để đặt hàng. Giỏ hàng sẽ được giữ nguyên.";
   }
   const nutDatHang = noiDung.querySelector('button[form="formThanhToan"]');
