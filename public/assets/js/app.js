@@ -2494,7 +2494,9 @@ async function layTenDuongTheoGhim(viDo, kinhDo) {
   boHuyReverseGeocode = new AbortController();
 
   const oDiaChiBanDo = document.getElementById("diaChiBanDo");
+  const oDiaChiTrongHop = document.getElementById("diaChiGhimTrongHop");
   if (oDiaChiBanDo) oDiaChiBanDo.value = "Đang xác định tên đường...";
+  if (oDiaChiTrongHop) oDiaChiTrongHop.textContent = "Đang xác định tên đường...";
 
   try {
     const url =
@@ -2509,12 +2511,14 @@ async function layTenDuongTheoGhim(viDo, kinhDo) {
       `${viDo.toFixed(5)}, ${kinhDo.toFixed(5)}`;
     trangThaiGiaoHang.diaChiBanDo = tenDuong;
     if (oDiaChiBanDo) oDiaChiBanDo.value = tenDuong;
+    if (oDiaChiTrongHop) oDiaChiTrongHop.textContent = tenDuong;
   } catch (loi) {
     if (loi.name === "AbortError") return;
     // Fallback an toàn: giữ tọa độ để khách vẫn đặt hàng được
     const chuoiToaDo = `Tọa độ (${viDo.toFixed(5)}, ${kinhDo.toFixed(5)})`;
     trangThaiGiaoHang.diaChiBanDo = chuoiToaDo;
     if (oDiaChiBanDo) oDiaChiBanDo.value = chuoiToaDo;
+    if (oDiaChiTrongHop) oDiaChiTrongHop.textContent = chuoiToaDo;
   }
 }
 
@@ -2590,6 +2594,27 @@ function huyBanDoGiaoHang() {
   }
 }
 
+function moHopBanDoGiaoHang() {
+  const hop = document.getElementById("hopBanDoGiaoHang");
+  if (!hop) return;
+  if (!hop.open) {
+    hop.showModal();
+    hop.addEventListener("close", huyBanDoGiaoHang, { once: true });
+  }
+  const oDiaChiTrongHop = document.getElementById("diaChiGhimTrongHop");
+  if (oDiaChiTrongHop) {
+    oDiaChiTrongHop.textContent =
+      trangThaiGiaoHang.diaChiBanDo || "Chưa chọn vị trí trên bản đồ.";
+  }
+  khoiTaoBanDoGiaoHang();
+}
+
+function dongHopBanDoGiaoHang() {
+  const hop = document.getElementById("hopBanDoGiaoHang");
+  huyBanDoGiaoHang();
+  if (hop?.open) hop.close();
+}
+
 function khoiTaoBanDoGiaoHang() {
   const khung = document.getElementById("banDoGiaoHang");
   if (!khung || typeof window.L === "undefined") return;
@@ -2656,9 +2681,11 @@ async function capNhatViTriGhim(viDo, kinhDo, diaChiSan = null) {
   capNhatHienThiTomTatShip();
 
   const oDiaChiBanDo = document.getElementById("diaChiBanDo");
+  const oDiaChiTrongHop = document.getElementById("diaChiGhimTrongHop");
   if (diaChiSan) {
     trangThaiGiaoHang.diaChiBanDo = diaChiSan;
     if (oDiaChiBanDo) oDiaChiBanDo.value = diaChiSan;
+    if (oDiaChiTrongHop) oDiaChiTrongHop.textContent = diaChiSan;
   } else {
     void layTenDuongTheoGhim(trangThaiGiaoHang.viDo, trangThaiGiaoHang.kinhDo);
   }
@@ -2761,20 +2788,14 @@ function veThanhToan() {
       <section class="space-y-5 lg:col-span-8"><div class="overflow-hidden rounded-xl border border-[#3f493f] bg-[#141d1a]"><div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#3f493f] bg-[#18211e] p-4"><div><h1 class="text-base font-bold text-white">Giỏ hàng của bạn</h1><p class="mt-1 text-xs text-gray-400">${cacMon.length} mặt hàng · ${soSanPham} sản phẩm</p></div><button class="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-emerald-300 hover:text-emerald-200" data-xem="cua-hang">${taoIcon("arrow-left")} Tiếp tục mua hàng</button></div>
       ${cacMon.map((mon) => `<article class="flex flex-col items-start justify-between gap-4 border-b border-[#3f493f]/60 p-4 last:border-b-0 sm:flex-row sm:items-center"><div class="flex min-w-0 w-full items-center gap-3 sm:flex-1">${mon.sanPham.anh ? `<img class="h-16 w-16 shrink-0 rounded-lg border border-[#3f493f] bg-[#18211e] object-contain p-1 sm:h-20 sm:w-20" src="${thoatHTML(mon.sanPham.anh)}" alt="${thoatHTML(mon.sanPham.TenSP)}" loading="lazy">` : `<span class="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-[#3f493f] bg-[#18211e] text-emerald-300 sm:h-20 sm:w-20">${taoIcon(iconTheoDanhMuc(mon.sanPham))}</span>`}<div class="min-w-0"><span class="block truncate text-[10.8px] font-bold uppercase tracking-wider text-gray-500">${thoatHTML(mon.sanPham.TenNCC || "Nhà cung cấp chưa có thông tin")}</span><h2 class="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-gray-100">${thoatHTML(mon.sanPham.TenSP)}</h2><p class="mt-1 text-xs text-gray-400">${thoatHTML(mon.sanPham.DviTinh)} <span class="text-gray-600">·</span> <span class="text-emerald-300">${dinhDangTien(mon.sanPham.Giaban)}</span></p></div></div><div class="flex w-full items-center justify-between gap-3 pl-[76px] sm:w-auto sm:pl-0"><div class="inline-flex h-9 items-center rounded-lg border border-[#3f493f] bg-[#18211e]"><button class="grid h-9 w-9 place-items-center text-gray-300 hover:text-emerald-300 disabled:opacity-40" data-giam-gio="${thoatHTML(mon.MaSP)}" aria-label="Giảm số lượng ${thoatHTML(mon.sanPham.TenSP)}" ${mon.soLuong <= 1 ? "disabled" : ""}>${taoIcon("minus")}</button><span class="min-w-8 text-center text-xs font-semibold text-white">${mon.soLuong}</span><button class="grid h-9 w-9 place-items-center text-gray-300 hover:text-emerald-300 disabled:opacity-40" data-tang-gio="${thoatHTML(mon.MaSP)}" aria-label="Tăng số lượng ${thoatHTML(mon.sanPham.TenSP)}" ${mon.soLuong >= mon.sanPham.Soluong ? "disabled" : ""}>${taoIcon("plus")}</button></div><strong class="min-w-[92px] text-right text-sm font-extrabold text-emerald-300">${dinhDangTien(Number(mon.sanPham.Giaban) * mon.soLuong)}</strong><button class="grid h-9 w-9 place-items-center rounded text-gray-500 hover:bg-red-950/30 hover:text-red-300" data-bo-gio="${thoatHTML(mon.MaSP)}" aria-label="Xóa ${thoatHTML(mon.sanPham.TenSP)} khỏi giỏ">${taoIcon("trash-2")}</button></div></article>`).join("")}</div>
       <form class="space-y-5" id="formThanhToan"><section class="rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 sm:p-5"><div class="mb-4 border-b border-[#3f493f]/60 pb-3"><h2 class="text-base font-bold text-white">Thông tin nhận hàng</h2><p class="mt-1 text-xs text-gray-400">Điền thông tin người nhận cho đơn hàng.</p></div><div class="grid gap-4 sm:grid-cols-2"><div class="form-nhom"><label for="tenNhanHang">Họ và tên</label><input id="tenNhanHang" autocomplete="name" required value="${thoatHTML(duLieuLuu.taiKhoan ? duLieuLuu.taiKhoan.ten : "")}" placeholder="Tên người nhận"></div><div class="form-nhom"><label for="dienThoaiNhanHang">Số điện thoại</label><input id="dienThoaiNhanHang" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9]{8,15}" placeholder="Số điện thoại chỉ gồm chữ số"></div><div class="form-nhom sm:col-span-2">
-  <label for="oTimDiaChiBanDo">Tìm vị trí giao hàng trên bản đồ</label>
-  <div class="flex gap-2">
-    <input id="oTimDiaChiBanDo" type="text" placeholder="Nhập tên đường, phường/xã, quận/huyện..." class="flex-1 min-w-0">
-    <button type="button" data-tim-dia-chi-ban-do class="shrink-0 rounded-lg bg-emerald-700 px-3.5 text-xs font-bold text-white hover:bg-emerald-600">Tìm</button>
-  </div>
-  <div id="goiYDiaChiBanDo" hidden class="mt-1.5 overflow-hidden rounded-lg border border-[#3f493f] bg-[#0f1915]"></div>
-  </div>
-  <div class="sm:col-span-2">
-  <div id="banDoGiaoHang" class="khung-ban-do-giao-hang"></div>
-    <small class="mt-1 block text-[11.5px] text-gray-400">Chạm lên bản đồ hoặc kéo ghim để chọn chính xác vị trí nhận hàng.</small>
-  </div>
-  <div class="form-nhom sm:col-span-2">
-    <label for="diaChiBanDo">Địa chỉ theo ghim bản đồ</label>
-    <input id="diaChiBanDo" readonly value="${thoatHTML(trangThaiGiaoHang.diaChiBanDo)}" placeholder="Chấm ghim hoặc tìm địa chỉ trên bản đồ">
+    <div class="flex items-center justify-between gap-2">
+      <label for="diaChiBanDo">Địa chỉ giao hàng</label>
+      <button type="button" data-mo-ban-do-giao-hang class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
+        <span class="material-symbols-outlined text-sm">location_on</span>
+        Chọn từ bản đồ
+      </button>
+    </div>
+    <input id="diaChiBanDo" readonly data-mo-ban-do-giao-hang class="cursor-pointer" value="${thoatHTML(trangThaiGiaoHang.diaChiBanDo)}" placeholder="Nhấn 'Chọn từ bản đồ' để chọn vị trí nhận hàng">
   </div>
   <div class="form-nhom sm:col-span-2">
     <label for="diaChiNhanHang">Số nhà, ngõ, tầng / ghi chú giao hàng</label>
@@ -2786,6 +2807,36 @@ function veThanhToan() {
       </section>
       <aside class="space-y-4 rounded-xl border border-[#3f493f] bg-[#141d1a] p-4 lg:sticky lg:top-24 lg:col-span-4 lg:p-5"><span class="text-[12px] font-bold uppercase tracking-wider text-emerald-300">Tóm tắt đơn hàng</span><h2 class="text-xl font-bold text-white">Tổng thanh toán</h2><div class="space-y-3 border-y border-[#3f493f]/60 py-4"><div class="flex justify-between gap-3 text-xs text-gray-400"><span>Tạm tính (${soSanPham} sản phẩm)</span><strong id="tamTinhDonHang" class="text-gray-200">${dinhDangTien(tongTien)}</strong></div><div class="flex justify-between gap-3 text-xs text-gray-400"><span>Phí giao hàng</span><strong id="phiVanChuyenDonHang" class="text-right text-gray-200">Chọn vị trí trên bản đồ</strong></div></div><div class="flex items-center justify-between gap-3"><span class="text-sm font-bold text-gray-200">Tổng thanh toán</span><strong id="tongCongDonHang" class="text-lg font-extrabold text-emerald-300">${dinhDangTien(tongTien)}</strong></div><button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-600" type="submit" form="formThanhToan">${taoIcon("lock-keyhole")} Đặt hàng</button><p class="flex items-start gap-2 text-[12px] leading-5 text-gray-500">${taoIcon("shield-check")} Giá và tồn kho được kiểm tra trên máy chủ.</p></aside>
     </div>
+    <dialog id="hopBanDoGiaoHang" class="w-[min(680px,calc(100vw-2rem))] rounded-xl border border-[#3f493f] bg-[#141d1a] p-0 text-gray-100 shadow-2xl backdrop:bg-black/60">
+      <div class="flex items-center justify-between gap-3 border-b border-[#3f493f] bg-[#18211e] px-4 py-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Chọn vị trí giao hàng</h3>
+          <p class="mt-0.5 text-xs text-gray-400">Tìm địa chỉ hoặc chạm lên bản đồ để ghim vị trí nhận hàng.</p>
+        </div>
+        <button type="button" data-dong-ban-do-giao-hang class="nut-dong" aria-label="Đóng bản đồ">&times;</button>
+      </div>
+      <div class="space-y-3 p-4">
+        <div class="form-nhom">
+          <label for="oTimDiaChiBanDo">Tìm vị trí trên bản đồ</label>
+          <div class="flex gap-2">
+            <input id="oTimDiaChiBanDo" type="text" placeholder="Nhập tên đường, phường/xã, quận/huyện..." class="flex-1 min-w-0">
+            <button type="button" data-tim-dia-chi-ban-do class="shrink-0 rounded-lg bg-emerald-700 px-3.5 text-xs font-bold text-white hover:bg-emerald-600">Tìm</button>
+          </div>
+          <div id="goiYDiaChiBanDo" hidden class="mt-1.5 overflow-hidden rounded-lg border border-[#3f493f] bg-[#0f1915]"></div>
+        </div>
+        <div>
+          <div id="banDoGiaoHang" class="khung-ban-do-giao-hang" style="height:340px"></div>
+          <small class="mt-1 block text-[11.5px] text-gray-400">Chạm lên bản đồ hoặc kéo ghim để chọn chính xác vị trí nhận hàng.</small>
+        </div>
+        <div class="rounded-lg border border-[#3f493f] bg-[#0f1915] px-3 py-2 text-xs text-gray-300">
+          <span class="font-semibold text-emerald-300">Vị trí đã chọn:</span>
+          <span id="diaChiGhimTrongHop" class="ml-1">${thoatHTML(trangThaiGiaoHang.diaChiBanDo || "Chưa chọn vị trí trên bản đồ.")}</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 border-t border-[#3f493f] bg-[#18211e] px-4 py-3">
+        <button type="button" data-dong-ban-do-giao-hang class="inline-flex h-9 items-center justify-center rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-600">Xác nhận vị trí</button>
+      </div>
+    </dialog>
   </div>`;
   const laKhachHang = coQuyenUI("don_hang.tao");
   const fieldsetThanhToan = noiDung.querySelector(
@@ -2824,7 +2875,6 @@ function veThanhToan() {
     }
   }
   veIcon();
-  khoiTaoBanDoGiaoHang();
   capNhatHienThiTomTatShip();
 }
 
@@ -3332,7 +3382,7 @@ async function xuLyDatHang(suKien) {
     hienThongBao(
       "Vui lòng chọn vị trí giao hàng trên bản đồ để tính phí vận chuyển.",
     );
-    document.getElementById("oTimDiaChiBanDo")?.focus();
+    moHopBanDoGiaoHang();
     return;
   }
 
@@ -3913,6 +3963,17 @@ document.addEventListener("click", async (suKien) => {
     );
     luuDuLieu();
     return capNhatHienThiGioHang();
+  }
+  if (suKien.target.closest("[data-mo-ban-do-giao-hang]")) {
+    moHopBanDoGiaoHang();
+    return;
+  }
+  if (
+    suKien.target.closest("[data-dong-ban-do-giao-hang]") ||
+    suKien.target.id === "hopBanDoGiaoHang"
+  ) {
+    dongHopBanDoGiaoHang();
+    return;
   }
   if (suKien.target.closest("[data-tim-dia-chi-ban-do]")) {
     await timDiaChiTrenBanDo();
