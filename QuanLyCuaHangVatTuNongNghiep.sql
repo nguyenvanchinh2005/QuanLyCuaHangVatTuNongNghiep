@@ -191,6 +191,10 @@ CREATE TABLE `hoadon` (
   `TenNguoiNhan` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `SDTNhan` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `DiaChiGiao` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ViDo` decimal(10,7) DEFAULT NULL,
+  `KinhDo` decimal(10,7) DEFAULT NULL,
+  `KhoangCachKm` decimal(6,2) DEFAULT NULL,
+  `PhiVanChuyen` decimal(12,0) NOT NULL DEFAULT '0',
   `TongTien` decimal(18,2) NOT NULL DEFAULT '0.00',
   `PhuongThucThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cod',
   `TrangThai` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_xac_nhan',
@@ -207,16 +211,16 @@ CREATE TABLE `hoadon` (
 
 /*Data for the table `hoadon` */
 
-insert  into `hoadon`(`MaHD`,`Ngaylap`,`NgayTao`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
-('8457C9','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('CF269B','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
-('E2E8FB','2026-12-16','2026-12-16 23:10:48','KH001',NULL,'Khach1','034534534','xã gia lâm',99000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('F2DE38','2026-12-24','2026-12-24 09:01:20','KH001',NULL,'Khach1','04251154522','xã gia lâm',210000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
-('F772DD','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('FBD61C','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD001','2026-10-01','2026-12-16 23:10:00','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD002','2026-10-02','2026-12-16 23:10:00','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD003','2026-10-03','2026-12-16 23:10:00','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
+insert  into `hoadon`(`MaHD`,`Ngaylap`,`NgayTao`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`ViDo`,`KinhDo`,`KhoangCachKm`,`PhiVanChuyen`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
+('8457C9','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('CF269B','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('E2E8FB','2026-12-16','2026-12-16 23:10:48','KH001',NULL,'Khach1','034534534','xã gia lâm',NULL,NULL,NULL,0,99000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('F2DE38','2026-12-24','2026-12-24 09:01:20','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,210000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('F772DD','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('FBD61C','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD001','2026-10-01','2026-12-16 23:10:00','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',NULL,NULL,NULL,0,84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD002','2026-10-02','2026-12-16 23:10:00','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',NULL,NULL,NULL,0,45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD003','2026-10-03','2026-12-16 23:10:00','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',NULL,NULL,NULL,0,216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
 
 /*Table structure for table `khachhang` */
 
@@ -603,7 +607,41 @@ insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) 
 ('2026-12-01','SP031',10,0,0,10),
 ('2026-12-01','SP032',10,0,0,10),
 ('2026-12-01','SP033',10,0,0,10),
-('2026-12-01','SP034',10,0,0,10);
+('2026-12-01','SP034',10,0,0,10),
+('2027-01-01','SP001',148,0,0,148),
+('2027-01-01','SP002',199,0,0,199),
+('2027-01-01','SP003',97,0,0,97),
+('2027-01-01','SP004',80,0,0,80),
+('2027-01-01','SP005',120,0,0,120),
+('2027-01-01','SP006',20000,0,0,20000),
+('2027-01-01','SP007',198,0,0,198),
+('2027-01-01','SP008',200,0,0,200),
+('2027-01-01','SP009',200,0,0,200),
+('2027-01-01','SP010',200,0,0,200),
+('2027-01-01','SP011',200,0,0,200),
+('2027-01-01','SP012',520,0,0,520),
+('2027-01-01','SP013',780,0,0,780),
+('2027-01-01','SP014',460,0,0,460),
+('2027-01-01','SP015',179,0,0,179),
+('2027-01-01','SP016',160,0,0,160),
+('2027-01-01','SP017',280,0,0,280),
+('2027-01-01','SP018',185,0,0,185),
+('2027-01-01','SP019',380,0,0,380),
+('2027-01-01','SP020',360,0,0,360),
+('2027-01-01','SP021',860,0,0,860),
+('2027-01-01','SP022',400,0,0,400),
+('2027-01-01','SP023',579,0,0,579),
+('2027-01-01','SP024',1020,0,0,1020),
+('2027-01-01','SP025',500,0,0,500),
+('2027-01-01','SP026',1600,0,0,1600),
+('2027-01-01','SP027',390,0,0,390),
+('2027-01-01','SP028',950,0,0,950),
+('2027-01-01','SP029',877,0,0,877),
+('2027-01-01','SP030',10,0,0,10),
+('2027-01-01','SP031',10,0,0,10),
+('2027-01-01','SP032',10,0,0,10),
+('2027-01-01','SP033',10,0,0,10),
+('2027-01-01','SP034',10,0,0,10);
 
 /*Table structure for table `xacnhan_email` */
 
