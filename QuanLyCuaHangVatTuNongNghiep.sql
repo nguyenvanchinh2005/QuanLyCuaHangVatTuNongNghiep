@@ -30,18 +30,21 @@ CREATE TABLE `benh_sanpham` (
   KEY `idx_benh` (`MaBenh`),
   KEY `idx_sanpham` (`MaSP`),
   CONSTRAINT `FK_benh_sanpham_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `benh_sanpham` */
 
 insert  into `benh_sanpham`(`ID`,`MaBenh`,`TenBenh`,`MaSP`) values 
-(1,'caChuaDom','Bệnh đốm trên cà chua','SP026'),
-(2,'caPheThanThu','Bệnh thán thư cà phê','SP029'),
-(3,'khoaiTayThoi','Bệnh thối khoai tây','SP032'),
-(4,'luaDaoOn','Bệnh đạo ôn lúa','SP031'),
-(5,'luaKhoVan','Bệnh khô vằn lúa','SP030'),
-(6,'mongToiDomMatCua','Bệnh đốm mắt cua trên mồng tơi','SP029'),
-(7,'otBoTri','Bọ trĩ trên ớt','SP025');
+(1,'caChuaDomVong','Bệnh đốm vòng trên cà chua','SP029'),
+(2,'caChuaChayLaSom','Bệnh cháy lá sớm trên cà chua','SP029'),
+(3,'khoaiTayMocSuong','Bệnh mốc sương trên khoai tây','SP032'),
+(4,'khoaiTayChayLaSom','Bệnh cháy lá sớm trên khoai tây','SP029'),
+(5,'luaDaoOn','Bệnh đạo ôn lúa','SP031'),
+(6,'luaKhoVan','Bệnh khô vằn lúa','SP030'),
+(7,'luaBacLa','Bệnh bạc lá lúa','SP033'),
+(8,'luaChayBiaLa','Bệnh cháy bìa lá lúa','SP034'),
+(9,'ngoDomLaXam','Bệnh đốm lá xám trên ngô','SP029'),
+(10,'ngoGiSat','Bệnh gỉ sắt thông thường trên ngô','SP030');
 
 /*Table structure for table `cthoadon` */
 
@@ -67,6 +70,8 @@ CREATE TABLE `cthoadon` (
 insert  into `cthoadon`(`MaHD`,`MaSP`,`SlBan`,`GiaBan`,`Giamgia`,`ThanhTien`) values 
 ('8457C9','SP023',1,72000.00,0.00,72000.00),
 ('CF269B','SP029',1,43000.00,0.00,43000.00),
+('E2E8FB','SP011',1,99000.00,0.00,99000.00),
+('F2DE38','SP015',2,105000.00,0.00,210000.00),
 ('F772DD','SP029',1,43000.00,0.00,43000.00),
 ('FBD61C','SP015',1,105000.00,0.00,105000.00),
 ('HD001','SP001',2,42000.00,0.00,84000.00),
@@ -114,9 +119,12 @@ CREATE TABLE `doanhthu` (
 /*Data for the table `doanhthu` */
 
 insert  into `doanhthu`(`Thang`,`MaSP`,`Doanhthu`,`Loinhuan`) values 
-('2026-10-01','SP001',84000.00,25200.00),
-('2026-10-01','SP002',45000.00,13500.00),
-('2026-10-01','SP003',216000.00,64800.00);
+('2026-10-01','SP001',84000.00,0.00),
+('2026-10-01','SP002',45000.00,0.00),
+('2026-10-01','SP003',216000.00,0.00),
+('2026-12-01','SP015',105000.00,105000.00),
+('2026-12-01','SP023',72000.00,72000.00),
+('2026-12-01','SP029',86000.00,86000.00);
 
 /*Table structure for table `hinhanhsanpham` */
 
@@ -166,7 +174,9 @@ insert  into `hinhanhsanpham`(`MaAnh`,`MaSP`,`DuongDan`,`MoTa`) values
 ('HA029','SP029','images/products/SP029_1.jpg','Ảnh sản phẩm SP029'),
 ('HA030','SP030','images/products/SP030_1.jpg','Ảnh sản phẩm SP030'),
 ('HA031','SP031','images/products/SP031_1.jpg','Ảnh sản phẩm SP031'),
-('HA032','SP032','images/products/SP032_1.jpg','Ảnh sản phẩm SP032');
+('HA032','SP032','images/products/SP032_1.jpg','Ảnh sản phẩm SP032'),
+('HA033','SP033','images/products/SP033_1.jpg','Ảnh sản phẩm SP033'),
+('HA034','SP034','images/products/SP034_1.jpg','Ảnh sản phẩm SP034');
 
 /*Table structure for table `hoadon` */
 
@@ -175,6 +185,7 @@ DROP TABLE IF EXISTS `hoadon`;
 CREATE TABLE `hoadon` (
   `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `Ngaylap` date NOT NULL,
+  `NgayTao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `TenNguoiNhan` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -189,20 +200,23 @@ CREATE TABLE `hoadon` (
   PRIMARY KEY (`MaHD`),
   KEY `IX_hoadon_makh` (`MaKH`),
   KEY `IX_hoadon_manv` (`MaNv`),
+  KEY `IX_hoadon_tu_dong` (`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayTao`),
   CONSTRAINT `FK_hoadon_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`),
   CONSTRAINT `FK_hoadon_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `hoadon` */
 
-insert  into `hoadon`(`MaHD`,`Ngaylap`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
-('8457C9','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('CF269B','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
-('F772DD','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('FBD61C','2026-12-01','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD001','2026-10-01','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD002','2026-10-02','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
-('HD003','2026-10-03','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
+insert  into `hoadon`(`MaHD`,`Ngaylap`,`NgayTao`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
+('8457C9','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('CF269B','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('E2E8FB','2026-12-16','2026-12-16 23:10:48','KH001',NULL,'Khach1','034534534','xã gia lâm',99000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('F2DE38','2026-12-24','2026-12-24 09:01:20','KH001',NULL,'Khach1','04251154522','xã gia lâm',210000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
+('F772DD','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',43000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('FBD61C','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',105000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD001','2026-10-01','2026-12-16 23:10:00','KH001','NV001','Nguyễn Văn An','0912345678','Quận Thanh Xuân, Hà Nội',84000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD002','2026-10-02','2026-12-16 23:10:00','KH002','NV002','Trần Thị Mai','0987654321','Quận Tân Bình, TP.HCM',45000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
+('HD003','2026-10-03','2026-12-16 23:10:00','KH003','NV001','Lê Hoàng Long','0909112233','Quận Hải Châu, Đà Nẵng',216000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL);
 
 /*Table structure for table `khachhang` */
 
@@ -250,7 +264,7 @@ CREATE TABLE `lichsu_tuongtac` (
   KEY `idx_lstuongtac_thoigian` (`ThoiGian`),
   CONSTRAINT `fk_lstuongtac_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_lstuongtac_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `lichsu_tuongtac` */
 
@@ -269,7 +283,32 @@ insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLa
 (12,'KH001',NULL,'SP032','xem',1,'2026-12-06 20:16:03'),
 (13,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP015','xem',1,'2026-12-07 12:40:13'),
 (14,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP011','xem',1,'2026-12-07 15:18:09'),
-(15,NULL,'2f70ca64-dc01-0c3e-5573-cfb8793fe772','SP029','xem',1,'2026-12-12 15:36:43');
+(15,NULL,'2f70ca64-dc01-0c3e-5573-cfb8793fe772','SP029','xem',1,'2026-12-12 15:36:43'),
+(16,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 13:59:39'),
+(17,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 13:59:55'),
+(18,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP023','xem',1,'2026-12-16 13:59:56'),
+(19,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP019','xem',1,'2026-12-16 13:59:57'),
+(20,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP029','xem',1,'2026-12-16 13:59:58'),
+(21,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP018','xem',1,'2026-12-16 14:00:01'),
+(22,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP022','xem',1,'2026-12-16 14:08:39'),
+(23,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 15:00:30'),
+(24,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 15:00:40'),
+(25,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 15:00:58'),
+(26,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP016','xem',1,'2026-12-16 15:01:01'),
+(27,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP019','xem',1,'2026-12-16 15:01:02'),
+(28,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP029','xem',1,'2026-12-16 15:10:35'),
+(29,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP015','xem',1,'2026-12-16 17:03:23'),
+(30,NULL,'93f7097a-60a1-f53d-a09e-124a1a6d9b4e','SP019','xem',1,'2026-12-16 17:03:46'),
+(31,'KH001',NULL,'SP015','xem',1,'2026-12-16 21:52:18'),
+(32,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP011','xem',1,'2026-12-16 22:00:35'),
+(33,'KH001',NULL,'SP015','xem',1,'2026-12-16 22:01:18'),
+(34,NULL,'dc32a896-7cad-f7ae-5053-529ca6c0fe14','SP011','xem',1,'2026-12-16 23:10:05'),
+(35,'KH001',NULL,'SP023','xem',1,'2026-12-20 18:25:34'),
+(36,'KH001',NULL,'SP023','xem',1,'2026-12-20 18:25:37'),
+(37,'KH001',NULL,'SP023','xem',1,'2026-12-20 18:25:38'),
+(38,'KH001',NULL,'SP015','xem',1,'2026-12-24 09:00:51'),
+(39,'KH001',NULL,'SP015','xem',1,'2026-12-27 15:48:00'),
+(40,'KH001',NULL,'SP023','xem',1,'2026-12-27 15:48:08');
 
 /*Table structure for table `ncc` */
 
@@ -315,7 +354,9 @@ insert  into `ncc`(`MaNCC`,`TenNCC`,`Diachi`,`SDT`) values
 ('NCC27','Công ty TNHH Ngân Anh','378/4 Điện Biên Phủ, Phường 11, Quận 10, TP.HCM','0838327127'),
 ('NCC28','Công ty TNHH Corteva Agriscience','Lầu 14, Tòa nhà MPlaza Saigon, 39 Lê Duẩn, P. Bến Nghé, Quận 1, TP.HCM','1800588808'),
 ('NCC29','Công ty TNHH Bayer Việt Nam','Lô 118/4, KCN Amata, Phường Long Bình, TP. Biên Hòa, Đồng Nai','0838450828'),
-('NCC30','Công ty CP Khử trùng Việt Nam (VFC)','Số 29 Tôn Đức Thắng, Phường Sài Gòn (Quận 1), TP.HCM','02838228097');
+('NCC30','Công ty CP Khử trùng Việt Nam (VFC)','Số 29 Tôn Đức Thắng, Phường Sài Gòn (Quận 1), TP.HCM','02838228097'),
+('NCC31','CÔNG TY TNHH UPL VIỆT NAM','Zone 4, Tầng 11, Tòa nhà Thiso Fic, số 8–10 Mai Chí Thọ, Phường An Khánh (khu Thủ Thiêm), TP. Hồ Chí Minh','02835354632'),
+('NCC32','CÔNG TY CỔ PHẦN VẬT TƯ TÂY ĐÔ LONG AN','Lô A59/I, đường số 7, KCN Vĩnh Lộc, Bình Tân, TP.HCM','02854254389');
 
 /*Table structure for table `nhanvien` */
 
@@ -355,9 +396,13 @@ CREATE TABLE `nhatky_hoatdong` (
   KEY `IX_nhatky_thoigian` (`ThoiGian`),
   KEY `IX_nhatky_matk` (`MaTK`),
   CONSTRAINT `FK_nhatky_taikhoan` FOREIGN KEY (`MaTK`) REFERENCES `taikhoan` (`MaTK`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `nhatky_hoatdong` */
+
+insert  into `nhatky_hoatdong`(`MaLog`,`MaTK`,`HanhDong`,`DoiTuong`,`MaDoiTuong`,`ChiTiet`,`DiaChiIp`,`ThoiGian`) values 
+(1,'TK003','don_hang.tao','hoadon','E2E8FB','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2026-12-16 23:10:48'),
+(2,'TK003','don_hang.tao','hoadon','F2DE38','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2026-12-24 09:01:20');
 
 /*Table structure for table `pnhap` */
 
@@ -411,11 +456,11 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 ('SP008','Phân hữu cơ Đầu Trâu MK N.3 BIO-HUMIC','NCC07','Túi',45000.00,200,0),
 ('SP009','Phân bón lá vi lượng','NCC08','Lọ',33000.00,200,0),
 ('SP010','Phân bón Hỗn Hợp KALI Hữu Cơ','NCC09','Chai',96000.00,200,0),
-('SP011','Phân Bón Hữu Cơ ANKI BALANCED','NCC10','Chai',99000.00,200,0),
+('SP011','Phân Bón Hữu Cơ ANKI BALANCED','NCC10','Chai',99000.00,199,0),
 ('SP012','Hạt giống Cải Xoăn (Cải Kale) RADO 686','NCC11','Gói',15000.00,520,0),
 ('SP013','Hạt giống mồng tơi lá to PN 591','NCC12','Gói',12000.00,780,0),
 ('SP014','Hạt giống Hoa Mai Địa Thảo Kép Rũ Nhiều Màu FVN','NCC13','Gói',25000.00,460,0),
-('SP015','ATONIK 1.8SL tăng sinh trưởng, kích chồi và rễ','NCC15','Lọ',105000.00,179,0),
+('SP015','ATONIK 1.8SL tăng sinh trưởng, kích chồi và rễ','NCC15','Lọ',105000.00,177,0),
 ('SP016','N3M kích rễ','NCC16','Lọ',35000.00,160,0),
 ('SP017','Phân bón lá VITAMIN B1 GROWMORE – Kích rễ','NCC17','Chai',22000.00,280,0),
 ('SP018','Comcat Lúa Vàng 150WP','NCC18','Gói',20000.00,185,0),
@@ -432,7 +477,9 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 ('SP029','Antracol 70WP','NCC29','Gói',43000.00,877,0),
 ('SP030','Thuốc trừ bệnh ANVIL 5SC (100ML)','NCC30','Chai',47000.00,10,0),
 ('SP031','Thuốc trừ nấm bệnh Amistar Top 325SC (100ML)','NCC30','Chai',205000.00,10,0),
-('SP032','Chế phẩm Trichoderma Humic Plus SFARM (1kg)','NCC02','Gói',89000.00,10,0);
+('SP032','Chế phẩm Trichoderma Humic Plus SFARM (1kg)','NCC02','Gói',89000.00,10,0),
+('SP033','Thuốc trừ bệnh KASUMIN 2SL ','NCC31','Chai',89000.00,10,0),
+('SP034','Thuốc trừ bệnh Kamycinusa 76WP (Gói 25 gram)','NCC32','Gói',18000.00,10,0);
 
 /*Table structure for table `taikhoan` */
 
@@ -448,21 +495,23 @@ CREATE TABLE `taikhoan` (
   `Email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `EmailDaXacMinh` tinyint(1) NOT NULL DEFAULT '0',
   `TrangThai` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 = hoạt động, 0 = bị khóa',
+  `LyDoKhoa` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Lý do khóa tài khoản (NULL khi đang hoạt động)',
+  `KhoaLuc` datetime DEFAULT NULL COMMENT 'Thời điểm khóa tài khoản gần nhất',
   PRIMARY KEY (`MaTK`),
   UNIQUE KEY `UQ_taikhoan_tentk` (`TenTK`),
   KEY `FK_taikhoan_khachhang` (`MaKH`),
   KEY `FK_taikhoan_nhanvien` (`MaNv`),
   CONSTRAINT `FK_taikhoan_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`),
   CONSTRAINT `FK_taikhoan_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`),
-  CONSTRAINT `CK_taikhoan_vaitro` CHECK ((`VaiTro` in (_utf8mb3'khach_hang',_utf8mb3'nhan_vien',_utf8mb3'admin')))
+  CONSTRAINT `CK_taikhoan_vaitro` CHECK ((`VaiTro` in (_utf8mb4'khach_hang',_utf8mb4'nhan_vien',_utf8mb4'admin')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `taikhoan` */
 
-insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`,`TrangThai`) values 
-('TK001','admin','123456','admin',NULL,NULL,NULL,0,1),
-('TK002','nhanvien','123456','nhan_vien',NULL,'NV001',NULL,0,1),
-('TK003','Khach1','123456','khach_hang','KH001',NULL,NULL,0,1);
+insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`,`TrangThai`,`LyDoKhoa`,`KhoaLuc`) values 
+('TK001','admin','123456','admin',NULL,NULL,NULL,0,1,NULL,NULL),
+('TK002','nhanvien','123456','nhan_vien',NULL,'NV001',NULL,0,1,NULL,NULL),
+('TK003','Khach1','123456','khach_hang','KH001',NULL,NULL,0,1,NULL,NULL);
 
 /*Table structure for table `thanhtoan` */
 
@@ -488,14 +537,16 @@ CREATE TABLE `thanhtoan` (
   KEY `IX_thanhtoan_trangthai` (`TrangThai`),
   CONSTRAINT `FK_thanhtoan_hoadon` FOREIGN KEY (`MaHD`) REFERENCES `hoadon` (`MaHD`),
   CONSTRAINT `CK_thanhtoan_sotien` CHECK ((`SoTien` > 0))
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `thanhtoan` */
 
 insert  into `thanhtoan`(`MaGiaoDich`,`MaHD`,`MaGiaoDichVNPay`,`SoTien`,`PhuongThuc`,`TrangThai`,`MaNganHang`,`MaGiaoDichNganHang`,`MaPhanHoi`,`LoaiGiaoDich`,`ThoiGianThanhToan`,`NgayTao`,`NgayCapNhat`) values 
 (1,'CF269B','E8DE1BCD9BBC6DD218DC',43000.00,'vnpay','that_bai',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:20:57','2026-12-01 16:33:32'),
 (2,'FBD61C','E62EFE43190713D8196C',105000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:31:28','2026-12-01 16:31:28'),
-(3,'CF269B','7155638975649D8DC086',43000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:33:32','2026-12-01 16:33:32');
+(3,'CF269B','7155638975649D8DC086',43000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:33:32','2026-12-01 16:33:32'),
+(4,'E2E8FB','ADA31564EE4293402EB7',99000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-16 23:10:48','2026-12-16 23:10:48'),
+(5,'F2DE38','5103ADAC434CB032221D',210000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-24 09:01:20','2026-12-24 09:01:20');
 
 /*Table structure for table `tonkho` */
 
@@ -516,9 +567,43 @@ CREATE TABLE `tonkho` (
 /*Data for the table `tonkho` */
 
 insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) values 
-('2026-10-01','SP001',50,100,2,148),
-('2026-10-01','SP002',50,150,1,199),
-('2026-10-01','SP003',20,80,3,97);
+('2026-09-01','SP001',50,100,0,150),
+('2026-09-01','SP002',50,150,0,200),
+('2026-09-01','SP003',20,80,0,100),
+('2026-10-01','SP001',150,0,2,148),
+('2026-10-01','SP002',200,0,1,199),
+('2026-10-01','SP003',100,0,3,97),
+('2026-12-01','SP004',80,0,0,80),
+('2026-12-01','SP005',120,0,0,120),
+('2026-12-01','SP006',20000,0,0,20000),
+('2026-12-01','SP007',198,0,0,198),
+('2026-12-01','SP008',200,0,0,200),
+('2026-12-01','SP009',200,0,0,200),
+('2026-12-01','SP010',200,0,0,200),
+('2026-12-01','SP011',200,0,0,200),
+('2026-12-01','SP012',520,0,0,520),
+('2026-12-01','SP013',780,0,0,780),
+('2026-12-01','SP014',460,0,0,460),
+('2026-12-01','SP015',180,0,1,179),
+('2026-12-01','SP016',160,0,0,160),
+('2026-12-01','SP017',280,0,0,280),
+('2026-12-01','SP018',185,0,0,185),
+('2026-12-01','SP019',380,0,0,380),
+('2026-12-01','SP020',360,0,0,360),
+('2026-12-01','SP021',860,0,0,860),
+('2026-12-01','SP022',400,0,0,400),
+('2026-12-01','SP023',580,0,1,579),
+('2026-12-01','SP024',1020,0,0,1020),
+('2026-12-01','SP025',500,0,0,500),
+('2026-12-01','SP026',1600,0,0,1600),
+('2026-12-01','SP027',390,0,0,390),
+('2026-12-01','SP028',950,0,0,950),
+('2026-12-01','SP029',879,0,2,877),
+('2026-12-01','SP030',10,0,0,10),
+('2026-12-01','SP031',10,0,0,10),
+('2026-12-01','SP032',10,0,0,10),
+('2026-12-01','SP033',10,0,0,10),
+('2026-12-01','SP034',10,0,0,10);
 
 /*Table structure for table `xacnhan_email` */
 
