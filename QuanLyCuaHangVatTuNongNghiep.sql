@@ -1,6 +1,6 @@
 /*
-SQLyog Community v13.3.1 (64 bit)
-MySQL - 9.5.0 : Database - quanlycuahangvattunongnghiep
+SQLyog Community v13.1.5  (64 bit)
+MySQL - 10.11.16-MariaDB : Database - quanlycuahangvattunongnghiep
 *********************************************************************
 */
 
@@ -12,7 +12,7 @@ MySQL - 9.5.0 : Database - quanlycuahangvattunongnghiep
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/`quanlycuahangvattunongnghiep` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */;
 
 USE `quanlycuahangvattunongnghiep`;
 
@@ -21,15 +21,15 @@ USE `quanlycuahangvattunongnghiep`;
 DROP TABLE IF EXISTS `benh_sanpham`;
 
 CREATE TABLE `benh_sanpham` (
-  `ID` int NOT NULL AUTO_INCREMENT,
-  `MaBenh` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
-  `TenBenh` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
-  `MaSP` varchar(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ID` int(11) NOT NULL AUTO_INCREMENT,
+  `MaBenh` varchar(50) NOT NULL,
+  `TenBenh` varchar(150) NOT NULL,
+  `MaSP` varchar(6) NOT NULL,
   PRIMARY KEY (`ID`),
   UNIQUE KEY `uq_benh_sanpham` (`MaBenh`,`MaSP`),
   KEY `idx_benh` (`MaBenh`),
   KEY `idx_sanpham` (`MaSP`),
-  CONSTRAINT `FK_benh_sanpham_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT `FK_benh_sanpham_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `benh_sanpham` */
@@ -51,23 +51,25 @@ insert  into `benh_sanpham`(`ID`,`MaBenh`,`TenBenh`,`MaSP`) values
 DROP TABLE IF EXISTS `cthoadon`;
 
 CREATE TABLE `cthoadon` (
-  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SlBan` int NOT NULL,
+  `MaHD` varchar(20) NOT NULL,
+  `MaSP` varchar(6) NOT NULL,
+  `SlBan` int(11) NOT NULL,
   `GiaBan` decimal(18,2) NOT NULL,
-  `Giamgia` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `Giamgia` decimal(5,2) NOT NULL DEFAULT 0.00,
   `ThanhTien` decimal(18,2) NOT NULL,
   PRIMARY KEY (`MaHD`,`MaSP`),
   KEY `IX_cthoadon_masp` (`MaSP`),
   CONSTRAINT `FK_cthoadon_hoadon` FOREIGN KEY (`MaHD`) REFERENCES `hoadon` (`MaHD`) ON DELETE CASCADE,
   CONSTRAINT `FK_cthoadon_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`),
-  CONSTRAINT `CK_cthoadon_giamgia` CHECK (((`Giamgia` >= 0) and (`Giamgia` <= 100))),
-  CONSTRAINT `CK_cthoadon_slban` CHECK ((`SlBan` > 0))
+  CONSTRAINT `CK_cthoadon_giamgia` CHECK (`Giamgia` >= 0 and `Giamgia` <= 100),
+  CONSTRAINT `CK_cthoadon_slban` CHECK (`SlBan` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `cthoadon` */
 
 insert  into `cthoadon`(`MaHD`,`MaSP`,`SlBan`,`GiaBan`,`Giamgia`,`ThanhTien`) values 
+('4CF776','SP020',1,209000.00,0.00,209000.00),
+('4CF776','SP022',1,185000.00,0.00,185000.00),
 ('8457C9','SP023',1,72000.00,0.00,72000.00),
 ('CF269B','SP029',1,43000.00,0.00,43000.00),
 ('E2E8FB','SP011',1,99000.00,0.00,99000.00),
@@ -83,16 +85,16 @@ insert  into `cthoadon`(`MaHD`,`MaSP`,`SlBan`,`GiaBan`,`Giamgia`,`ThanhTien`) va
 DROP TABLE IF EXISTS `ctpnhap`;
 
 CREATE TABLE `ctpnhap` (
-  `MaPN` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SlNhap` int NOT NULL,
+  `MaPN` varchar(8) NOT NULL,
+  `MaSP` varchar(6) NOT NULL,
+  `SlNhap` int(11) NOT NULL,
   `Gianhap` decimal(18,2) NOT NULL,
   `TongGT` decimal(18,2) NOT NULL,
   PRIMARY KEY (`MaPN`,`MaSP`),
   KEY `IX_ctpnhap_masp` (`MaSP`),
   CONSTRAINT `FK_ctpnhap_pnhap` FOREIGN KEY (`MaPN`) REFERENCES `pnhap` (`MaPN`) ON DELETE CASCADE,
   CONSTRAINT `FK_ctpnhap_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`),
-  CONSTRAINT `CK_ctpnhap_slnhap` CHECK ((`SlNhap` > 0))
+  CONSTRAINT `CK_ctpnhap_slnhap` CHECK (`SlNhap` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `ctpnhap` */
@@ -108,9 +110,9 @@ DROP TABLE IF EXISTS `doanhthu`;
 
 CREATE TABLE `doanhthu` (
   `Thang` date NOT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Doanhthu` decimal(18,2) NOT NULL DEFAULT '0.00',
-  `Loinhuan` decimal(18,2) NOT NULL DEFAULT '0.00',
+  `MaSP` varchar(6) NOT NULL,
+  `Doanhthu` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `Loinhuan` decimal(18,2) NOT NULL DEFAULT 0.00,
   PRIMARY KEY (`Thang`,`MaSP`),
   KEY `IX_doanhthu_masp` (`MaSP`),
   CONSTRAINT `FK_doanhthu_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`)
@@ -131,10 +133,10 @@ insert  into `doanhthu`(`Thang`,`MaSP`,`Doanhthu`,`Loinhuan`) values
 DROP TABLE IF EXISTS `hinhanhsanpham`;
 
 CREATE TABLE `hinhanhsanpham` (
-  `MaAnh` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `DuongDan` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MoTa` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaAnh` varchar(10) NOT NULL,
+  `MaSP` varchar(6) NOT NULL,
+  `DuongDan` varchar(500) NOT NULL,
+  `MoTa` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`MaAnh`),
   KEY `IX_hinhanh_masp` (`MaSP`),
   CONSTRAINT `FK_hinhanh_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`) ON DELETE CASCADE
@@ -183,22 +185,22 @@ insert  into `hinhanhsanpham`(`MaAnh`,`MaSP`,`DuongDan`,`MoTa`) values
 DROP TABLE IF EXISTS `hoadon`;
 
 CREATE TABLE `hoadon` (
-  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaHD` varchar(20) NOT NULL,
   `Ngaylap` date NOT NULL,
-  `NgayTao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `TenNguoiNhan` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `SDTNhan` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `DiaChiGiao` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `NgayTao` datetime NOT NULL DEFAULT current_timestamp(),
+  `MaKH` varchar(6) DEFAULT NULL,
+  `MaNv` varchar(6) DEFAULT NULL,
+  `TenNguoiNhan` varchar(100) DEFAULT NULL,
+  `SDTNhan` varchar(20) DEFAULT NULL,
+  `DiaChiGiao` varchar(255) DEFAULT NULL,
   `ViDo` decimal(10,7) DEFAULT NULL,
   `KinhDo` decimal(10,7) DEFAULT NULL,
   `KhoangCachKm` decimal(6,2) DEFAULT NULL,
-  `PhiVanChuyen` decimal(12,0) NOT NULL DEFAULT '0',
-  `TongTien` decimal(18,2) NOT NULL DEFAULT '0.00',
-  `PhuongThucThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cod',
-  `TrangThai` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_xac_nhan',
-  `TrangThaiThanhToan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_thanh_toan',
+  `PhiVanChuyen` decimal(12,0) NOT NULL DEFAULT 0,
+  `TongTien` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `PhuongThucThanhToan` varchar(50) NOT NULL DEFAULT 'cod',
+  `TrangThai` varchar(50) NOT NULL DEFAULT 'cho_xac_nhan',
+  `TrangThaiThanhToan` varchar(50) NOT NULL DEFAULT 'cho_thanh_toan',
   `NgayThanhToan` datetime DEFAULT NULL,
   `NgayHoanTien` datetime DEFAULT NULL,
   PRIMARY KEY (`MaHD`),
@@ -212,6 +214,7 @@ CREATE TABLE `hoadon` (
 /*Data for the table `hoadon` */
 
 insert  into `hoadon`(`MaHD`,`Ngaylap`,`NgayTao`,`MaKH`,`MaNv`,`TenNguoiNhan`,`SDTNhan`,`DiaChiGiao`,`ViDo`,`KinhDo`,`KhoangCachKm`,`PhiVanChuyen`,`TongTien`,`PhuongThucThanhToan`,`TrangThai`,`TrangThaiThanhToan`,`NgayThanhToan`,`NgayHoanTien`) values 
+('4CF776','2027-01-02','2027-01-02 21:35:23','KH001',NULL,'Khach1','0999965774','Số 61, Thôn Đá, Xã Gia Lâm, Thành phố Hà Nội — Tọa độ (21.03040, 105.90412)',21.0303996,105.9041210,4.55,17000,394000.00,'vnpay','dang_xu_ly','da_thanh_toan','2027-01-02 21:36:19',NULL),
 ('8457C9','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,72000.00,'cod','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('CF269B','2026-12-01','2026-12-16 23:10:00','KH001',NULL,'Khach1','04251154522','xã gia lâm',NULL,NULL,NULL,0,43000.00,'vnpay','hoan_thanh','da_thanh_toan',NULL,NULL),
 ('E2E8FB','2026-12-16','2026-12-16 23:10:48','KH001',NULL,'Khach1','034534534','xã gia lâm',NULL,NULL,NULL,0,99000.00,'vnpay','cho_xac_nhan','cho_thanh_toan',NULL,NULL),
@@ -227,10 +230,10 @@ insert  into `hoadon`(`MaHD`,`Ngaylap`,`NgayTao`,`MaKH`,`MaNv`,`TenNguoiNhan`,`S
 DROP TABLE IF EXISTS `khachhang`;
 
 CREATE TABLE `khachhang` (
-  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `TenKH` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `DiaChi` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaKH` varchar(6) NOT NULL,
+  `TenKH` varchar(100) NOT NULL,
+  `DiaChi` varchar(255) DEFAULT NULL,
+  `SDT` varchar(15) DEFAULT NULL,
   PRIMARY KEY (`MaKH`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -253,13 +256,13 @@ insert  into `khachhang`(`MaKH`,`TenKH`,`DiaChi`,`SDT`) values
 DROP TABLE IF EXISTS `lichsu_tuongtac`;
 
 CREATE TABLE `lichsu_tuongtac` (
-  `ID` int NOT NULL AUTO_INCREMENT,
-  `MaKH` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaKhach` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `LoaiTuongTac` enum('xem','tim_kiem','them_gio','mua') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SoLan` int NOT NULL DEFAULT '1',
-  `ThoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ID` int(11) NOT NULL AUTO_INCREMENT,
+  `MaKH` varchar(6) DEFAULT NULL,
+  `MaKhach` varchar(36) DEFAULT NULL,
+  `MaSP` varchar(6) NOT NULL,
+  `LoaiTuongTac` enum('xem','tim_kiem','them_gio','mua') NOT NULL,
+  `SoLan` int(11) NOT NULL DEFAULT 1,
+  `ThoiGian` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`ID`),
   KEY `idx_lstuongtac_makh` (`MaKH`),
   KEY `idx_lstuongtac_makhach` (`MaKhach`),
@@ -319,10 +322,10 @@ insert  into `lichsu_tuongtac`(`ID`,`MaKH`,`MaKhach`,`MaSP`,`LoaiTuongTac`,`SoLa
 DROP TABLE IF EXISTS `ncc`;
 
 CREATE TABLE `ncc` (
-  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `TenNCC` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Diachi` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaNCC` varchar(6) NOT NULL,
+  `TenNCC` varchar(255) NOT NULL,
+  `Diachi` varchar(255) DEFAULT NULL,
+  `SDT` varchar(15) DEFAULT NULL,
   PRIMARY KEY (`MaNCC`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -367,10 +370,10 @@ insert  into `ncc`(`MaNCC`,`TenNCC`,`Diachi`,`SDT`) values
 DROP TABLE IF EXISTS `nhanvien`;
 
 CREATE TABLE `nhanvien` (
-  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `HoTen` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `GioLam` int DEFAULT NULL,
-  `SDT` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaNv` varchar(6) NOT NULL,
+  `HoTen` varchar(100) NOT NULL,
+  `GioLam` int(11) DEFAULT NULL,
+  `SDT` varchar(15) DEFAULT NULL,
   `Luong` decimal(18,2) DEFAULT NULL,
   PRIMARY KEY (`MaNv`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -388,33 +391,34 @@ insert  into `nhanvien`(`MaNv`,`HoTen`,`GioLam`,`SDT`,`Luong`) values
 DROP TABLE IF EXISTS `nhatky_hoatdong`;
 
 CREATE TABLE `nhatky_hoatdong` (
-  `MaLog` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `MaTK` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `HanhDong` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `DoiTuong` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaDoiTuong` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `ChiTiet` text COLLATE utf8mb4_unicode_ci,
-  `DiaChiIp` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `ThoiGian` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `MaLog` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `MaTK` varchar(10) DEFAULT NULL,
+  `HanhDong` varchar(50) NOT NULL,
+  `DoiTuong` varchar(50) NOT NULL,
+  `MaDoiTuong` varchar(50) DEFAULT NULL,
+  `ChiTiet` text DEFAULT NULL,
+  `DiaChiIp` varchar(45) DEFAULT NULL,
+  `ThoiGian` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`MaLog`),
   KEY `IX_nhatky_thoigian` (`ThoiGian`),
   KEY `IX_nhatky_matk` (`MaTK`),
   CONSTRAINT `FK_nhatky_taikhoan` FOREIGN KEY (`MaTK`) REFERENCES `taikhoan` (`MaTK`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `nhatky_hoatdong` */
 
 insert  into `nhatky_hoatdong`(`MaLog`,`MaTK`,`HanhDong`,`DoiTuong`,`MaDoiTuong`,`ChiTiet`,`DiaChiIp`,`ThoiGian`) values 
 (1,'TK003','don_hang.tao','hoadon','E2E8FB','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2026-12-16 23:10:48'),
-(2,'TK003','don_hang.tao','hoadon','F2DE38','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2026-12-24 09:01:20');
+(2,'TK003','don_hang.tao','hoadon','F2DE38','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2026-12-24 09:01:20'),
+(3,'TK003','don_hang.tao','hoadon','4CF776','{\"phuongThuc\":\"vnpay\"}','127.0.0.1','2027-01-02 21:35:23');
 
 /*Table structure for table `pnhap` */
 
 DROP TABLE IF EXISTS `pnhap`;
 
 CREATE TABLE `pnhap` (
-  `MaPN` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MaPN` varchar(8) NOT NULL,
+  `MaNCC` varchar(6) DEFAULT NULL,
   `Ngaynhap` date NOT NULL,
   PRIMARY KEY (`MaPN`),
   KEY `IX_pnhap_mancc` (`MaNCC`),
@@ -433,18 +437,18 @@ insert  into `pnhap`(`MaPN`,`MaNCC`,`Ngaynhap`) values
 DROP TABLE IF EXISTS `sanpham`;
 
 CREATE TABLE `sanpham` (
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `TenSP` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaNCC` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `DviTinh` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `Giaban` decimal(18,2) NOT NULL DEFAULT '0.00',
-  `Soluong` int NOT NULL DEFAULT '0',
-  `DaAn` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = đã ẩn khỏi cửa hàng (xóa mềm)',
+  `MaSP` varchar(6) NOT NULL,
+  `TenSP` varchar(255) NOT NULL,
+  `MaNCC` varchar(6) DEFAULT NULL,
+  `DviTinh` varchar(50) DEFAULT NULL,
+  `Giaban` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `Soluong` int(11) NOT NULL DEFAULT 0,
+  `DaAn` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = đã ẩn khỏi cửa hàng (xóa mềm)',
   PRIMARY KEY (`MaSP`),
   KEY `IX_sanpham_mancc` (`MaNCC`),
   CONSTRAINT `FK_sanpham_ncc` FOREIGN KEY (`MaNCC`) REFERENCES `ncc` (`MaNCC`),
-  CONSTRAINT `CK_sanpham_giaban` CHECK ((`Giaban` >= 0)),
-  CONSTRAINT `CK_sanpham_soluong` CHECK ((`Soluong` >= 0))
+  CONSTRAINT `CK_sanpham_giaban` CHECK (`Giaban` >= 0),
+  CONSTRAINT `CK_sanpham_soluong` CHECK (`Soluong` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `sanpham` */
@@ -469,9 +473,9 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 ('SP017','Phân bón lá VITAMIN B1 GROWMORE – Kích rễ','NCC17','Chai',22000.00,280,0),
 ('SP018','Comcat Lúa Vàng 150WP','NCC18','Gói',20000.00,185,0),
 ('SP019','Chất điều hòa sinh trưởng DEKAMON 22.43SL','NCC19','Chai',79000.00,380,0),
-('SP020','Chậu Aquaponics 70L','NCC20','Cái',209000.00,360,0),
+('SP020','Chậu Aquaponics 70L','NCC20','Cái',209000.00,359,0),
 ('SP021','Viên đất nung sỏi nhẹ VINATAP 10-15mm','NCC21','Bao',50000.00,860,0),
-('SP022','Chậu Aquaponics 70L','NCC22','Cái',185000.00,400,0),
+('SP022','Chậu Aquaponics 70L','NCC22','Cái',185000.00,399,0),
 ('SP023','Bình tưới cây DUDACO chuyên dụng - 2 Lít','NCC23','Cái',72000.00,579,0),
 ('SP024','Keo liền sẹo liền da LS50','NCC24','Lọ',32000.00,1020,0),
 ('SP025','Thuốc trừ sâu FMC BENEVIA 100OD 50ml','NCC25','Lọ',145000.00,500,0),
@@ -490,58 +494,59 @@ insert  into `sanpham`(`MaSP`,`TenSP`,`MaNCC`,`DviTinh`,`Giaban`,`Soluong`,`DaAn
 DROP TABLE IF EXISTS `taikhoan`;
 
 CREATE TABLE `taikhoan` (
-  `MaTK` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `TenTK` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MatKhau` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `VaiTro` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaKH` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaNv` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `Email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `EmailDaXacMinh` tinyint(1) NOT NULL DEFAULT '0',
-  `TrangThai` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 = hoạt động, 0 = bị khóa',
-  `LyDoKhoa` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Lý do khóa tài khoản (NULL khi đang hoạt động)',
+  `MaTK` varchar(10) NOT NULL,
+  `TenTK` varchar(50) NOT NULL,
+  `MatKhau` varchar(255) NOT NULL,
+  `VaiTro` varchar(20) NOT NULL,
+  `MaKH` varchar(10) DEFAULT NULL,
+  `MaNv` varchar(6) DEFAULT NULL,
+  `Email` varchar(255) DEFAULT NULL,
+  `EmailDaXacMinh` tinyint(1) NOT NULL DEFAULT 0,
+  `TrangThai` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 = hoạt động, 0 = bị khóa',
+  `LyDoKhoa` varchar(255) DEFAULT NULL COMMENT 'Lý do khóa tài khoản (NULL khi đang hoạt động)',
   `KhoaLuc` datetime DEFAULT NULL COMMENT 'Thời điểm khóa tài khoản gần nhất',
+  `SoLanKhongNhan` int(11) NOT NULL DEFAULT 0 COMMENT 'Số lần khách không nhận hàng',
   PRIMARY KEY (`MaTK`),
   UNIQUE KEY `UQ_taikhoan_tentk` (`TenTK`),
   KEY `FK_taikhoan_khachhang` (`MaKH`),
   KEY `FK_taikhoan_nhanvien` (`MaNv`),
   CONSTRAINT `FK_taikhoan_khachhang` FOREIGN KEY (`MaKH`) REFERENCES `khachhang` (`MaKH`),
   CONSTRAINT `FK_taikhoan_nhanvien` FOREIGN KEY (`MaNv`) REFERENCES `nhanvien` (`MaNv`),
-  CONSTRAINT `CK_taikhoan_vaitro` CHECK ((`VaiTro` in (_utf8mb4'khach_hang',_utf8mb4'nhan_vien',_utf8mb4'admin')))
+  CONSTRAINT `CK_taikhoan_vaitro` CHECK (`VaiTro` in (_utf8mb4'khach_hang',_utf8mb4'nhan_vien',_utf8mb4'admin'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `taikhoan` */
 
-insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`,`TrangThai`,`LyDoKhoa`,`KhoaLuc`) values 
-('TK001','admin','123456','admin',NULL,NULL,NULL,0,1,NULL,NULL),
-('TK002','nhanvien','123456','nhan_vien',NULL,'NV001',NULL,0,1,NULL,NULL),
-('TK003','Khach1','123456','khach_hang','KH001',NULL,NULL,0,1,NULL,NULL);
+insert  into `taikhoan`(`MaTK`,`TenTK`,`MatKhau`,`VaiTro`,`MaKH`,`MaNv`,`Email`,`EmailDaXacMinh`,`TrangThai`,`LyDoKhoa`,`KhoaLuc`,`SoLanKhongNhan`) values 
+('TK001','admin','123456','admin',NULL,NULL,NULL,0,1,NULL,NULL,0),
+('TK002','nhanvien','123456','nhan_vien',NULL,'NV001',NULL,0,1,NULL,NULL,0),
+('TK003','Khach1','123456','khach_hang','KH001',NULL,NULL,0,1,NULL,NULL,0);
 
 /*Table structure for table `thanhtoan` */
 
 DROP TABLE IF EXISTS `thanhtoan`;
 
 CREATE TABLE `thanhtoan` (
-  `MaGiaoDich` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `MaHD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `MaGiaoDichVNPay` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `MaGiaoDich` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `MaHD` varchar(20) NOT NULL,
+  `MaGiaoDichVNPay` varchar(100) NOT NULL,
   `SoTien` decimal(18,2) NOT NULL,
-  `PhuongThuc` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'vnpay',
-  `TrangThai` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cho_thanh_toan',
-  `MaNganHang` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaGiaoDichNganHang` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MaPhanHoi` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `LoaiGiaoDich` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `PhuongThuc` varchar(20) NOT NULL DEFAULT 'vnpay',
+  `TrangThai` varchar(30) NOT NULL DEFAULT 'cho_thanh_toan',
+  `MaNganHang` varchar(50) DEFAULT NULL,
+  `MaGiaoDichNganHang` varchar(100) DEFAULT NULL,
+  `MaPhanHoi` varchar(10) DEFAULT NULL,
+  `LoaiGiaoDich` varchar(10) DEFAULT NULL,
   `ThoiGianThanhToan` datetime DEFAULT NULL,
-  `NgayTao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `NgayTao` datetime NOT NULL DEFAULT current_timestamp(),
   `NgayCapNhat` datetime DEFAULT NULL,
   PRIMARY KEY (`MaGiaoDich`),
   UNIQUE KEY `UQ_thanhtoan_vnpay` (`MaGiaoDichVNPay`),
   KEY `IX_thanhtoan_mahd` (`MaHD`),
   KEY `IX_thanhtoan_trangthai` (`TrangThai`),
   CONSTRAINT `FK_thanhtoan_hoadon` FOREIGN KEY (`MaHD`) REFERENCES `hoadon` (`MaHD`),
-  CONSTRAINT `CK_thanhtoan_sotien` CHECK ((`SoTien` > 0))
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  CONSTRAINT `CK_thanhtoan_sotien` CHECK (`SoTien` > 0)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `thanhtoan` */
 
@@ -550,7 +555,8 @@ insert  into `thanhtoan`(`MaGiaoDich`,`MaHD`,`MaGiaoDichVNPay`,`SoTien`,`PhuongT
 (2,'FBD61C','E62EFE43190713D8196C',105000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:31:28','2026-12-01 16:31:28'),
 (3,'CF269B','7155638975649D8DC086',43000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-01 16:33:32','2026-12-01 16:33:32'),
 (4,'E2E8FB','ADA31564EE4293402EB7',99000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-16 23:10:48','2026-12-16 23:10:48'),
-(5,'F2DE38','5103ADAC434CB032221D',210000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-24 09:01:20','2026-12-24 09:01:20');
+(5,'F2DE38','5103ADAC434CB032221D',210000.00,'vnpay','cho_thanh_toan',NULL,NULL,NULL,'PAY',NULL,'2026-12-24 09:01:20','2026-12-24 09:01:20'),
+(6,'4CF776','0C181B31A9E9550FC194',411000.00,'vnpay','da_thanh_toan','NCB','15787044','00','PAY','2027-01-02 21:36:19','2027-01-02 21:35:23','2027-01-02 21:36:19');
 
 /*Table structure for table `tonkho` */
 
@@ -558,11 +564,11 @@ DROP TABLE IF EXISTS `tonkho`;
 
 CREATE TABLE `tonkho` (
   `Namthang` date NOT NULL,
-  `MaSP` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SlBandau` int NOT NULL DEFAULT '0',
-  `SlNhap` int NOT NULL DEFAULT '0',
-  `SlBan` int NOT NULL DEFAULT '0',
-  `SlConlai` int NOT NULL DEFAULT '0',
+  `MaSP` varchar(6) NOT NULL,
+  `SlBandau` int(11) NOT NULL DEFAULT 0,
+  `SlNhap` int(11) NOT NULL DEFAULT 0,
+  `SlBan` int(11) NOT NULL DEFAULT 0,
+  `SlConlai` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`Namthang`,`MaSP`),
   KEY `IX_tonkho_masp` (`MaSP`),
   CONSTRAINT `FK_tonkho_sanpham` FOREIGN KEY (`MaSP`) REFERENCES `sanpham` (`MaSP`)
@@ -584,11 +590,11 @@ insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) 
 ('2026-12-01','SP008',200,0,0,200),
 ('2026-12-01','SP009',200,0,0,200),
 ('2026-12-01','SP010',200,0,0,200),
-('2026-12-01','SP011',200,0,0,200),
+('2026-12-01','SP011',200,0,1,199),
 ('2026-12-01','SP012',520,0,0,520),
 ('2026-12-01','SP013',780,0,0,780),
 ('2026-12-01','SP014',460,0,0,460),
-('2026-12-01','SP015',180,0,1,179),
+('2026-12-01','SP015',180,0,3,177),
 ('2026-12-01','SP016',160,0,0,160),
 ('2026-12-01','SP017',280,0,0,280),
 ('2026-12-01','SP018',185,0,0,185),
@@ -618,11 +624,11 @@ insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) 
 ('2027-01-01','SP008',200,0,0,200),
 ('2027-01-01','SP009',200,0,0,200),
 ('2027-01-01','SP010',200,0,0,200),
-('2027-01-01','SP011',200,0,0,200),
+('2027-01-01','SP011',199,0,0,199),
 ('2027-01-01','SP012',520,0,0,520),
 ('2027-01-01','SP013',780,0,0,780),
 ('2027-01-01','SP014',460,0,0,460),
-('2027-01-01','SP015',179,0,0,179),
+('2027-01-01','SP015',177,0,0,177),
 ('2027-01-01','SP016',160,0,0,160),
 ('2027-01-01','SP017',280,0,0,280),
 ('2027-01-01','SP018',185,0,0,185),
@@ -648,8 +654,8 @@ insert  into `tonkho`(`Namthang`,`MaSP`,`SlBandau`,`SlNhap`,`SlBan`,`SlConlai`) 
 DROP TABLE IF EXISTS `xacnhan_email`;
 
 CREATE TABLE `xacnhan_email` (
-  `Email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Email` varchar(255) NOT NULL,
+  `token_hash` char(64) NOT NULL,
   `tao_luc` datetime NOT NULL,
   `het_han_luc` datetime NOT NULL,
   PRIMARY KEY (`Email`)
@@ -660,298 +666,16 @@ CREATE TABLE `xacnhan_email` (
 insert  into `xacnhan_email`(`Email`,`token_hash`,`tao_luc`,`het_han_luc`) values 
 ('chinhxipo01@gmail.com','8897da5f9922635f018933b784e5cf7fbfc0e5a48841fb2fd7ed1339fca0848a','2026-11-16 17:48:33','2026-11-16 17:58:33');
 
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_bi` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_bi` BEFORE INSERT ON `cthoadon` FOR EACH ROW BEGIN
-    -- Nếu giảm giá bị NULL thì mặc định bằng 0
-    IF NEW.Giamgia IS NULL THEN
-        SET NEW.Giamgia = 0;
-    END IF;
-    -- Kiểm tra mức giảm giá hợp lệ
-    IF NEW.Giamgia < 0 OR NEW.Giamgia > 100 THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Giam gia phai tu 0 den 100';
-    END IF;
-    -- Tự động tính thành tiền
-    SET NEW.ThanhTien = ROUND(NEW.SlBan * NEW.GiaBan * (1 - NEW.Giamgia / 100), 2);
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_ai` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_ai` AFTER INSERT ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = NEW.MaHD));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_ai` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_ai` AFTER INSERT ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_TinhTongTienHoaDon(NEW.MaHD);
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_bu` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_bu` BEFORE UPDATE ON `cthoadon` FOR EACH ROW BEGIN
-    -- Nếu giảm giá bị NULL thì mặc định bằng 0
-    IF NEW.Giamgia IS NULL THEN
-        SET NEW.Giamgia = 0;
-    END IF;
-    -- Kiểm tra mức giảm giá hợp lệ
-    IF NEW.Giamgia < 0 OR NEW.Giamgia > 100 THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Giam gia phai tu 0 den 100';
-    END IF;
-    -- Tự động tính thành tiền
-    SET NEW.ThanhTien = ROUND(NEW.SlBan * NEW.GiaBan * (1 - NEW.Giamgia / 100), 2);
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_au` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_au` AFTER UPDATE ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = OLD.MaHD));
-    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = NEW.MaHD));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_au` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_au` AFTER UPDATE ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_TinhTongTienHoaDon(OLD.MaHD);
-    IF OLD.MaHD <> NEW.MaHD THEN
-        CALL sp_TinhTongTienHoaDon(NEW.MaHD);
-    END IF;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_ad` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_ad` AFTER DELETE ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaylap FROM hoadon WHERE MaHD = OLD.MaHD));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `cthoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_cthoadon_tongtien_ad` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_cthoadon_tongtien_ad` AFTER DELETE ON `cthoadon` FOR EACH ROW BEGIN
-    CALL sp_TinhTongTienHoaDon(OLD.MaHD);
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `ctpnhap` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_ai` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_ai` AFTER INSERT ON `ctpnhap` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = NEW.MaPN));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `ctpnhap` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_au` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_au` AFTER UPDATE ON `ctpnhap` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = OLD.MaPN));
-    CALL sp_CapNhat(NEW.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = NEW.MaPN));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `ctpnhap` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_ctpnhap_ad` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_ctpnhap_ad` AFTER DELETE ON `ctpnhap` FOR EACH ROW BEGIN
-    CALL sp_CapNhat(OLD.MaSP, (SELECT Ngaynhap FROM pnhap WHERE MaPN = OLD.MaPN));
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `hoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_hoadon_au` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_hoadon_au` AFTER UPDATE ON `hoadon` FOR EACH ROW BEGIN
-    IF NOT (OLD.Ngaylap <=> NEW.Ngaylap) OR NOT (OLD.TrangThai <=> NEW.TrangThai) THEN
-        CALL sp_CapNhatHoaDon(NEW.MaHD, OLD.Ngaylap);
-        IF OLD.Ngaylap <> NEW.Ngaylap THEN
-            CALL sp_CapNhatHoaDon(NEW.MaHD, NEW.Ngaylap);
-        END IF;
-    END IF;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `hoadon` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_hoadon_bd` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_hoadon_bd` BEFORE DELETE ON `hoadon` FOR EACH ROW BEGIN
-    DELETE FROM cthoadon WHERE MaHD = OLD.MaHD;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `pnhap` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_pnhap_au` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_pnhap_au` AFTER UPDATE ON `pnhap` FOR EACH ROW BEGIN
-    IF NOT (OLD.Ngaynhap <=> NEW.Ngaynhap) THEN
-        CALL sp_CapNhatPhieuNhap(NEW.MaPN, OLD.Ngaynhap);
-        CALL sp_CapNhatPhieuNhap(NEW.MaPN, NEW.Ngaynhap);
-    END IF;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `pnhap` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_pnhap_bd` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_pnhap_bd` BEFORE DELETE ON `pnhap` FOR EACH ROW BEGIN
-    DELETE FROM ctpnhap WHERE MaPN = OLD.MaPN;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `sanpham` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_sanpham_ai` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_sanpham_ai` AFTER INSERT ON `sanpham` FOR EACH ROW BEGIN
-    INSERT IGNORE INTO tonkho (Namthang, MaSP, SlBandau)
-    VALUES (DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY), NEW.MaSP, NEW.Soluong);
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `tonkho` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_tonkho_bi` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_tonkho_bi` BEFORE INSERT ON `tonkho` FOR EACH ROW BEGIN
-    SET NEW.Namthang = DATE_SUB(NEW.Namthang, INTERVAL DAYOFMONTH(NEW.Namthang) - 1 DAY);
-    SET NEW.SlConlai = NEW.SlBandau + NEW.SlNhap - NEW.SlBan;
-END */$$
-
-
-DELIMITER ;
-
-/* Trigger structure for table `tonkho` */
-
-DELIMITER $$
-
-/*!50003 DROP TRIGGER*//*!50032 IF EXISTS */ /*!50003 `trg_tonkho_bu` */$$
-
-/*!50003 CREATE */ /*!50017 DEFINER = 'root'@'localhost' */ /*!50003 TRIGGER `trg_tonkho_bu` BEFORE UPDATE ON `tonkho` FOR EACH ROW BEGIN
-    SET NEW.Namthang = DATE_SUB(NEW.Namthang, INTERVAL DAYOFMONTH(NEW.Namthang) - 1 DAY);
-    SET NEW.SlConlai = NEW.SlBandau + NEW.SlNhap - NEW.SlBan;
-END */$$
-
-
-DELIMITER ;
-
-/*!50106 set global event_scheduler = 1*/;
-
-/* Event structure for event `ev_ChuyenThangTonKho` */
-
-/*!50106 DROP EVENT IF EXISTS `ev_ChuyenThangTonKho`*/;
-
-DELIMITER $$
-
-/*!50106 CREATE DEFINER=`root`@`localhost` EVENT `ev_ChuyenThangTonKho` ON SCHEDULE EVERY 1 MONTH STARTS '2027-01-01 00:00:05' ON COMPLETION NOT PRESERVE ENABLE DO CALL sp_TaoTonKhoThang(CURDATE()) */$$
-DELIMITER ;
-
 /* Function  structure for function  `fn_TinhVaoKho` */
 
 /*!50003 DROP FUNCTION IF EXISTS `fn_TinhVaoKho` */;
 DELIMITER $$
 
-/*!50003 CREATE DEFINER=`root`@`localhost` FUNCTION `fn_TinhVaoKho`(
-    p_trangthai VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS tinyint
+/*!50003 CREATE DEFINER=`root`@`localhost` FUNCTION `fn_TinhVaoKho`(p_trangthai VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS tinyint(4)
     NO SQL
     DETERMINISTIC
 BEGIN
-    RETURN IF(p_trangthai IN ('hoan_thanh'), 1, 0);
+    RETURN IF(p_trangthai IN ('cho_xac_nhan', 'hoan_thanh'), 1, 0);
 END */$$
 DELIMITER ;
 
@@ -1042,6 +766,7 @@ BEGIN
     DECLARE v_thang DATE;
     DECLARE v_dt, v_giavon DECIMAL(18,2);
     DECLARE v_sl INT;
+
     SET v_thang = p_thang;
     WHILE v_thang IS NOT NULL DO
         SELECT IFNULL(SUM(ct.ThanhTien), 0), IFNULL(SUM(ct.SlBan), 0)
@@ -1051,12 +776,14 @@ BEGIN
            AND h.TrangThai = 'hoan_thanh'
            AND h.Ngaylap >= v_thang
            AND h.Ngaylap <  DATE_ADD(v_thang, INTERVAL 1 MONTH);
+
         -- giá vốn bình quân gia quyền đến hết tháng v_thang
         SELECT IFNULL(SUM(c.SlNhap * c.Gianhap) / NULLIF(SUM(c.SlNhap), 0), 0)
           INTO v_giavon
           FROM ctpnhap c JOIN pnhap p ON p.MaPN = c.MaPN
          WHERE c.MaSP = p_masp
            AND p.Ngaynhap < DATE_ADD(v_thang, INTERVAL 1 MONTH);
+
         IF v_sl = 0 AND v_dt = 0 THEN
             DELETE FROM doanhthu WHERE Thang = v_thang AND MaSP = p_masp;
         ELSE
@@ -1065,6 +792,7 @@ BEGIN
             ON DUPLICATE KEY UPDATE Doanhthu = VALUES(Doanhthu),
                                     Loinhuan = VALUES(Loinhuan);
         END IF;
+
         -- tháng kế tiếp có doanh thu hoặc có bán hàng
         SET v_thang = (SELECT MIN(m) FROM (
                           SELECT Thang AS m FROM doanhthu WHERE MaSP = p_masp
@@ -1088,6 +816,7 @@ DELIMITER $$
 BEGIN
     DECLARE v_masp VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     DECLARE v_thang DATE;
+
     -- (a) Khởi tạo tồn đầu kỳ: với mỗi sản phẩm chưa có dòng tồn kho nào ở tháng
     --     phát sinh đầu tiên (hoặc trước đó), tạo dòng ở tháng đó. Tồn đầu được suy
     --     ngược từ sanpham.Soluong (số tồn hiện tại):
@@ -1112,9 +841,11 @@ BEGIN
                           GROUP BY c.MaSP) n ON n.MaSP = s.MaSP) q
      WHERE NOT EXISTS (SELECT 1 FROM tonkho t
                         WHERE t.MaSP = q.MaSP AND t.Namthang <= q.thang);
+
     -- (a2) Chuẩn hóa ThanhTien dữ liệu cũ (trigger BEFORE UPDATE tự tính lại).
     --      Phải chạy SAU bước (a) để tồn đầu kỳ đã được khởi tạo đúng.
     UPDATE cthoadon SET ThanhTien = ROUND(SlBan * GiaBan * (1 - IFNULL(Giamgia, 0) / 100), 2);
+
     -- (b) Tính lại tồn kho + doanh thu cho mọi (sản phẩm, tháng đầu tiên)
     SET v_masp = (SELECT MIN(MaSP) FROM sanpham);
     WHILE v_masp IS NOT NULL DO
@@ -1149,6 +880,7 @@ DELIMITER $$
 BEGIN
     DECLARE v_thang DATE;
     DECLARE v_dau, v_nhap, v_ban, v_goc INT;
+
     -- Đảm bảo tháng đang xét có dòng trong tonkho.
     -- Nếu tháng này sớm hơn dòng đầu tiên của sản phẩm (ghi nhận lùi ngày), dòng mới
     -- kế thừa tồn đầu kỳ gốc của dòng sớm nhất hiện có (không để bằng 0, tránh mất tồn đầu).
@@ -1156,6 +888,7 @@ BEGIN
                   ORDER BY Namthang LIMIT 1);
     INSERT IGNORE INTO tonkho (Namthang, MaSP, SlBandau)
     VALUES (p_thang, p_masp, IFNULL(v_goc, 0));
+
     SET v_thang = p_thang;
     WHILE v_thang IS NOT NULL DO
         -- Tồn đầu = tồn cuối của tháng gần nhất trước đó.
@@ -1167,25 +900,30 @@ BEGIN
             SET v_dau = (SELECT SlBandau FROM tonkho
                          WHERE MaSP = p_masp AND Namthang = v_thang);
         END IF;
+
         SET v_nhap = (SELECT IFNULL(SUM(c.SlNhap), 0)
                       FROM ctpnhap c JOIN pnhap p ON p.MaPN = c.MaPN
                       WHERE c.MaSP = p_masp
                         AND p.Ngaynhap >= v_thang
                         AND p.Ngaynhap <  DATE_ADD(v_thang, INTERVAL 1 MONTH));
+
         SET v_ban = (SELECT IFNULL(SUM(ct.SlBan), 0)
                      FROM cthoadon ct JOIN hoadon h ON h.MaHD = ct.MaHD
                      WHERE ct.MaSP = p_masp
                        AND fn_TinhVaoKho(h.TrangThai) = 1
                        AND h.Ngaylap >= v_thang
                        AND h.Ngaylap <  DATE_ADD(v_thang, INTERVAL 1 MONTH));
+
         -- SlConlai do trigger BEFORE UPDATE tự tính
         UPDATE tonkho
            SET SlBandau = v_dau, SlNhap = v_nhap, SlBan = v_ban
          WHERE MaSP = p_masp AND Namthang = v_thang;
+
         -- sang tháng kế tiếp đã có dòng
         SET v_thang = (SELECT MIN(Namthang) FROM tonkho
                        WHERE MaSP = p_masp AND Namthang > v_thang);
     END WHILE;
+
     -- Đồng bộ số tồn hiện tại của sản phẩm = tồn cuối của tháng mới nhất trong tonkho
     UPDATE sanpham s
        SET s.Soluong = (SELECT t.SlConlai FROM tonkho t
@@ -1212,6 +950,7 @@ BEGIN
            SET TongTien = (SELECT IFNULL(SUM(ThanhTien), 0)
                              FROM cthoadon
                             WHERE MaHD = p_mahd)
+                          + IFNULL(PhiVanChuyen, 0)
          WHERE MaHD = p_mahd;
     END IF;
 END */$$
